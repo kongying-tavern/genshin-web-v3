@@ -1,11 +1,11 @@
 import { Dialog } from 'quasar'
+import { isOfficialClient } from 'src/shared/buildEnv'
 import {
   downloadClientDocUrl,
   joinDocUrl,
   siteUrl,
 } from 'src/shared/siteUrls'
 import { ref } from 'vue'
-import { isOfficialClient } from '../utils/clientEnv'
 
 // 模块级闸门：所有调用方共享"只提示一次"的语义
 const noticeShown = ref(false)
@@ -13,7 +13,7 @@ const noticeShown = ref(false)
 /** 非官方客户端提示，整个会话只弹一次。 */
 export function useClientNotice() {
   function showNotice() {
-    if (noticeShown.value || isOfficialClient.value) {
+    if (noticeShown.value || isOfficialClient) {
       return
     }
     noticeShown.value = true

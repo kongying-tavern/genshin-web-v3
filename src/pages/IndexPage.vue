@@ -1,5 +1,6 @@
 <!-- 地图主页 -->
 <script setup lang="ts">
+import { isOfficialClient } from 'src/shared/buildEnv'
 import { mapDom } from 'src/shared/mapState'
 import { defineAsyncComponent, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -13,7 +14,6 @@ import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useMapLayer } from '../hooks/useMapLayer'
 import { useMapPopup } from '../hooks/useMapPopup'
 import { useAreaStore } from '../stores/areaStore'
-import { isOfficialClient } from '../utils/clientEnv'
 
 const AreaSelector = defineAsyncComponent(
   () => import('../components/AreaSelector.vue'),
@@ -77,6 +77,7 @@ useMapBootstrap({
     <!-- 地图上点位的弹窗 -->
     <div v-show="popupWindowShow" id="popup_window" ref="windowRef">
       <PopupWindow
+        v-if="handleLayer"
         :layer="handleLayer"
         @close="closePopup"
       />

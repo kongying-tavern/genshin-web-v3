@@ -1,6 +1,7 @@
+import type { ToneNote } from './tone'
 import { toneIsSupported, tonePlay } from './tone'
 
-const rythmAranaNotes = {
+const rythmAranaNotes: Record<string, ToneNote[]> = {
   大梦的曲调: [
     // 大梦的曲调
     { key: 'F', beat: 1, gap: 1 },
@@ -59,7 +60,7 @@ const rythmAranaNotes = {
   ],
 }
 
-const rythmAranaMatchKeywords = {
+const rythmAranaMatchKeywords: Record<string, string> = {
   大梦的曲调: '大梦的曲调',
   修梨薜那: '大梦的曲调',
   幻梦之门: '大梦的曲调',
@@ -85,13 +86,14 @@ const rythmAranaMatchRegex = new RegExp(
 export const rythmAranaIsSupported = (text = '') => !!rythmAranaGetKey(text)
 
 export function rythmAranaGetKey(text = '') {
-  return rythmAranaMatchKeywords[
-    (text || '').match(rythmAranaMatchRegex)?.groups?.name
-  ] || ''
+  const name = (text || '').match(rythmAranaMatchRegex)?.groups?.name
+  return name
+    ? rythmAranaMatchKeywords[name] || ''
+    : ''
 }
 
 export function rythmAranaPlay(text = '') {
-  if (!toneIsSupported.value) {
+  if (!toneIsSupported) {
     return
   }
 

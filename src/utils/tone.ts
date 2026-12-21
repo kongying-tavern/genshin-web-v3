@@ -1,9 +1,7 @@
-import { computed } from 'vue'
-
 const toneConstructor = window.AudioContext
   || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
 
-export const toneIsSupported = computed(() => !!toneConstructor)
+export const toneIsSupported = Boolean(toneConstructor)
 
 export const toneFreqBase = 440 // Note 'A'
 
@@ -11,7 +9,7 @@ export function toneFrequency(freq = 0, step = 0) {
   return freq * 2 ** (step / 12)
 }
 
-export const toneNotes = {
+export const toneNotes: Record<string, number> = {
   'C': toneFrequency(toneFreqBase, -9), // Do    C
   '♭D': toneFrequency(toneFreqBase, -8), //       ♯C    ♭D
   'D': toneFrequency(toneFreqBase, -7), // Re    D
@@ -67,8 +65,14 @@ export function toneNormalizeNote(noteKey = '') {
   return noteKey
 }
 
-export function tonePlay(noteList = [], bpm = 60) {
-  if (!toneIsSupported.value) {
+export interface ToneNote {
+  key: string
+  beat: number
+  gap: number
+}
+
+export function tonePlay(noteList: ToneNote[] = [], bpm = 60) {
+  if (!toneConstructor) {
     return
   }
 
