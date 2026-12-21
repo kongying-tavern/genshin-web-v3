@@ -1,4 +1,6 @@
+import type { ChangeItem } from 'src/types'
 import type { Ref } from 'vue'
+import type { SavePayload } from './mapCommands'
 import type { useMapPopup } from './useMapPopup'
 import * as L from 'leaflet'
 import {
@@ -16,7 +18,7 @@ import {
   subGroupRegister,
 } from 'src/utils/mapLayer'
 import { isMarkedLayer } from 'src/utils/storage'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
 /** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */
@@ -35,20 +37,16 @@ export function useMapLayer(options: {
   const undergroundShow = ref(false)
 
   // 非响应式运行时对象
-  let teleportGroup: any = null
-  const teleportMap = new Map<string, any>()
-  let chestGroup: any
+  let teleportGroup: L.LayerGroup | null = null
+  const teleportMap = new Map<string, L.LayerGroup>()
+  let chestGroup: L.LayerGroup
 
-  function getItemIcon(value: any) {
-    const icon = mapStore.iconList.find(item => item.id == value.iconId)
-    if (icon != undefined) {
-      return icon.url
-    }
-    return defaultIconUrl
+  function getItemIcon(value: { iconId?: number }) {
+    return mapStore.iconUrlOf(value.iconId)
   }
 
   // 切换点位的显隐
-  function switchLayerGroup(value: any) {
+  function switchLayerGroup(value: ChangeItem) {
     // 添加点位组
     if (value.type == 1) {
       // 如果没有点位缓存，则请求点位信息
@@ -162,49 +160,6 @@ export function useMapLayer(options: {
     }
   }
 
-  // 标记图层的着色、计数、存储与聚合点更新
-  function applyMarkerToggle(toggle: NonNullable<typeof mapStore.markerToggled>) {
-    const markLayer = popup.handleLayerGroup.value.getLayer(toggle.leafletId)
-    layerMark(markLayer)
-    const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
-    const index = arr.findIndex((item: unknown) => item == toggle.layerId)
-    if (index == -1) {
-      arr.push(toggle.layerId)
-    }
-    else {
-      arr.splice(index, 1)
-    }
-    localStorage.setItem(markedLayersKey, JSON.stringify(arr))
-
-    for (const i of toggle.itemList) {
-      const current = mapStore.layerCount.get(i.itemId) || 0
-      mapStore.layerCount.set(
-        i.itemId,
-        toggle.marked
-          ? current + i.count
-          : current - i.count,
-      )
-    }
-    localStorage.setItem(markedCountKey, JSON.stringify([...mapStore.layerCount]))
-    updateClusterByMarker(markLayer)
-  }
-
-  watch(() => mapStore.markerToggled, (toggle) => {
-    if (toggle) {
-      applyMarkerToggle(toggle)
-    }
-  })
-
-  // 更新父级聚合点 cluster 信息
-  function updateClusterByMarker(marker: any) {
-    let parent = marker.__parent
-    while (parent) {
-      const updateForCluster = parent.silentlyUpdate
-      updateForCluster && updateForCluster()
-      parent = parent.__parent
-    }
-  }
-
   // 查询并生成该地区的传送点
   function teleportLayerInit() {
     if (teleportGroup != null) {
@@ -215,8 +170,8 @@ export function useMapLayer(options: {
     ) {
       // 若无缓存，则从传送点位列表中找到所有传送点位类，由于传送点位有不同的类型（锚点/秘境），需要为不同的点位类型建立不同的对象
       loading.value = true
-      const itemList = []
-      const iconItemList: any[] = []
+      const itemList: number[] = []
+      const iconItemList: Array<{ itemId: number, itemName: string, iconUrl: string }> = []
       for (const i of mapStore.teleportList) {
         itemList.push(i.id)
         iconItemList.push({
@@ -294,7 +249,7 @@ export function useMapLayer(options: {
   }
 
   // 应用读档数据：合并标记点位、刷新图层与计数
-  function applySaveData(data: any) {
+  function applySaveData(data: SavePayload) {
     localStorage.setItem(markedLayersKey, JSON.stringify([]))
     const localData = new Set(
       JSON.parse(localStorage.getItem(markedLayersKey) || '[]'),
@@ -314,12 +269,6 @@ export function useMapLayer(options: {
     mapStore.layerCount = new Map()
     markCount()
   }
-
-  watch(() => mapStore.pendingSave, (data) => {
-    if (data) {
-      applySaveData(data)
-    }
-  })
 
   // 切换点位的显隐状态
   function opacitySwitch() {
@@ -392,6 +341,7 @@ export function useMapLayer(options: {
     undergroundShow,
     getItemIcon,
     switchLayerGroup,
+    applySaveData,
     refreshLayerGroup,
     markCount,
     teleportLayerInit,

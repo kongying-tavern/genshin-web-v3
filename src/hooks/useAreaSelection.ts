@@ -2,12 +2,13 @@ import type { AreaItem } from 'src/types'
 import { useEasterEgg } from 'src/hooks/useEasterEgg'
 import { queryArea } from 'src/service/baseRequest'
 import { useAreaStore } from 'src/stores/areaStore'
-import { showNonOfficialMsg } from 'src/utils/clientNotice'
 import { onMounted, ref } from 'vue'
+import { useClientNotice } from './useClientNotice'
 
 /** 地区与子地区的选择、显隐切换。 */
 export function useAreaSelection() {
   const areaStore = useAreaStore()
+  const { showNotice } = useClientNotice()
 
   const areaSelectorShow = ref(false)
   const childAreaShow = ref(true)
@@ -33,7 +34,7 @@ export function useAreaSelection() {
     areaSelectorShow.value = !areaSelectorShow.value
     childAreaShow.value = false
     childAreaHide.value = false
-    showNonOfficialMsg()
+    showNotice()
   }
 
   // 切换主地区的触发事件
@@ -57,14 +58,14 @@ export function useAreaSelection() {
       switchAreaShow()
     }
 
-    showNonOfficialMsg()
+    showNotice()
   }
 
   // 切换子地区的触发事件
   function changeChildArea(area: Partial<AreaItem>) {
     areaStore.selectedChildArea = area
     areaSelectorShow.value = false
-    showNonOfficialMsg()
+    showNotice()
   }
 
   // 子地区的显示隐藏

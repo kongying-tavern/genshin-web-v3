@@ -5,9 +5,11 @@ import {
   easterEggMotionDom,
 } from 'src/shared/easterEggState'
 import { useAreaStore } from 'src/stores/areaStore'
+import { useAreaMount } from '../hooks/areaMount'
 import { useAreaSelection } from '../hooks/useAreaSelection'
 
 const areaStore = useAreaStore()
+const areaMountRef = useAreaMount()
 const baseUrl = import.meta.env.BASE_URL
 
 const {
@@ -135,7 +137,7 @@ const {
           </div>
         </div>
       </div>
-      <teleport :to="areaStore.areaSelectorDom">
+      <teleport :to="areaMountRef">
         <div class="area_selector_unfold orientation-portrait">
           <!-- 父级地区选择器 -->
           <div class="parent_selector">

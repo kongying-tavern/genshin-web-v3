@@ -54,6 +54,8 @@ export default antfu(
     // are data values, not identifiers, and stay out of scope.
     files: ['src/**/*.ts', 'src/**/*.vue'],
     rules: {
+      // Use unknown over any: force explicit narrowing at the boundary.
+      'ts/no-explicit-any': 'error',
       'ts/naming-convention': [
         'error',
         {

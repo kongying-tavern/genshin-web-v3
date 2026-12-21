@@ -1,3 +1,4 @@
+import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { computed, onMounted, ref } from 'vue'
 import {
@@ -10,6 +11,18 @@ import { markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '..
 import { useMapStore } from '../stores/mapStore'
 import { createNotify } from '../utils/notify'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
+import { useMapCommands } from './mapCommands'
+
+// 从 Gist 列表中筛选出存档条目并归一化时间字段，单一派生入口
+function pickSaveRows(gists: SaveGist[]): SaveGist[] {
+  return gists
+    .filter(gist => gist.files.Data_KYJG != undefined)
+    .map((gist) => {
+      gist.created_at_ts = toUnixSeconds(gist.created_at)
+      gist.updated_at_ts = toUnixSeconds(gist.updated_at)
+      return gist
+    })
+}
 
 /** 云端存档的查询、保存、冲突解决与读删除。 */
 export function useSaveData(emit: {
@@ -17,24 +30,18 @@ export function useSaveData(emit: {
 }) {
   const $q = useQuasar()
   const mapStore = useMapStore()
+  const { applySaveData } = useMapCommands()
 
   const saveId = ref<string | null>('')
-  const saveData = ref<any[]>([])
+  const saveData = ref<SaveGist[]>([])
   const loading = ref(false)
   const saveMarked = computed(() => mapStore.changeMark)
   const saveCompareWindow = ref(false)
-  const localSave = ref<{ data: any, ts: any }>({ data: null, ts: null })
-  const cloudSave = ref<{ data: any, ts: any }>({ data: null, ts: null })
+  const localSave = ref<{ data: SaveGist | null, ts: number | null }>({ data: null, ts: null })
+  const cloudSave = ref<{ data: SaveGist | null, ts: number | null }>({ data: null, ts: null })
 
-  function dateFormat(val: any) {
+  function dateFormat(val: unknown) {
     return formatTimestamp(val)
-  }
-
-  // 归一化：把 Gitee 返回的 ISO 时间换算为秒级时间戳字段
-  function normalizeGist(gist: any) {
-    gist.created_at_ts = toUnixSeconds(gist.created_at)
-    gist.updated_at_ts = toUnixSeconds(gist.updated_at)
-    return gist
   }
 
   // 查询存档信息
@@ -43,11 +50,7 @@ export function useSaveData(emit: {
     saveData.value = []
     await getGiteeGist().then((res) => {
       loading.value = false
-      for (const i of res.data) {
-        if (i.files.Data_KYJG != undefined) {
-          saveData.value.push(normalizeGist(i))
-        }
-      }
+      saveData.value = pickSaveRows(res.data)
     })
   }
 
@@ -74,7 +77,7 @@ export function useSaveData(emit: {
   function updateSave() {
     getGiteeGist().then((res) => {
       const localData = saveData.value.find(item => item.id == saveId.value)
-      const cloudData = res.data.find((item: any) => item.id == saveId.value)
+      const cloudData = res.data.find((item: SaveGist) => item.id == saveId.value)
       if (!cloudData) {
         alert('未查询到该存档在服务器上的信息，请刷新后重试')
         return
@@ -83,8 +86,8 @@ export function useSaveData(emit: {
         alert('未查询到本地存档信息，请刷新后重试')
         return
       }
-      // 秒级时间戳数值比较：现拉对象未经过 normalizeGist，
-      // 在这里现场归一化，两侧始终同源同级，避免 undefined 参与比较
+      // 秒级时间戳数值比较：现拉对象未做派生，
+      // 在这里现场换算，两侧始终同源同级，避免 undefined 参与比较
       const cloudTs = toUnixSeconds(cloudData.updated_at)
       const localTs = toUnixSeconds(localData.updated_at)
       if (cloudTs !== localTs) {
@@ -168,7 +171,7 @@ export function useSaveData(emit: {
   }
 
   // 存档更名
-  function editSaveName(saveData: any) {
+  function editSaveName(saveData: SaveGist) {
     $q
       .dialog({
         message: '请输入新的存档名称',
@@ -203,7 +206,7 @@ export function useSaveData(emit: {
   }
 
   // 读档：写保存锚点并把云端数据交给图层层应用到本地
-  async function loadSave(data: any, skipConfirm = false) {
+  async function loadSave(data: SaveGist | { data: SaveGist }, skipConfirm = false) {
     if (!skipConfirm && saveMarked.value) {
       if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
         return
@@ -211,17 +214,20 @@ export function useSaveData(emit: {
     }
     loading.value = true
     const res = await getGiteeGist()
-    localStorage.setItem(saveIdKey, data.data.id)
-    const cloudData = res.data.find((item: any) => item.id == data.data.id)
+    const targetId = 'data' in data
+      ? data.data.id
+      : data.id
+    localStorage.setItem(saveIdKey, targetId)
+    const cloudData = res.data.find((item: SaveGist) => item.id == targetId)
     localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
-    mapStore.pendingSave = cloudData
+    applySaveData(cloudData)
     emit('loaded')
     createNotify('读取成功')
     loading.value = false
   }
 
   // 删除存档
-  function deleteSave(data: any) {
+  function deleteSave(data: SaveGist) {
     if (confirm('你确定要删除存档吗?')) {
       deleteGiteeGist(data).then((res) => {
         if (res.status == 204) {
@@ -273,13 +279,8 @@ export function useSaveData(emit: {
                 if (res.status == 200) {
                   createNotify('已读取存档')
                   getGiteeGist().then((res) => {
-                    saveData.value = []
+                    saveData.value = pickSaveRows(res.data)
                     loading.value = false
-                    for (const i of res.data) {
-                      if (i.files.Data_KYJG != undefined) {
-                        saveData.value.push(normalizeGist(i))
-                      }
-                    }
                   })
                 }
               })

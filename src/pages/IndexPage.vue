@@ -1,12 +1,14 @@
 <!-- 地图主页 -->
 <script setup lang="ts">
 import { mapDom } from 'src/shared/mapState'
-import { defineAsyncComponent, ref } from 'vue'
+import { defineAsyncComponent, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ExtraBtn from '../components/ExtraBtn.vue'
 import ItemSelector from '../components/ItemSelector.vue'
 import LevelSwitch from '../components/LevelSwitch.vue'
 import PopupWindow from '../components/PopupWindow.vue'
+import { areaMountKey } from '../hooks/areaMount'
+import { mapCommandsKey } from '../hooks/mapCommands'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useMapLayer } from '../hooks/useMapLayer'
 import { useMapPopup } from '../hooks/useMapPopup'
@@ -20,6 +22,7 @@ const AreaSelector = defineAsyncComponent(
 const route = useRoute()
 const areaStore = useAreaStore()
 const windowRef = ref<HTMLElement | null>(null)
+const areaMountRef = ref<HTMLElement | null>(null)
 
 const popup = useMapPopup()
 const {
@@ -39,6 +42,12 @@ const {
   opacitySwitch,
   undergroundOpacitySwitch,
 } = mapLayer
+
+provide(mapCommandsKey, {
+  switchLayerGroup: mapLayer.switchLayerGroup,
+  applySaveData: mapLayer.applySaveData,
+})
+provide(areaMountKey, areaMountRef)
 
 useMapBootstrap({
   mapLayer,

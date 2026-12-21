@@ -6,12 +6,12 @@ import {
   queryItemList,
   queryType,
 } from 'src/service/baseRequest'
-import { defaultIconUrl } from 'src/shared/imageUrls'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
-import { showNonOfficialMsg } from 'src/utils/clientNotice'
 import { clearLayers } from 'src/utils/mapRenderer'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useMapCommands } from './mapCommands'
+import { useClientNotice } from './useClientNotice'
 
 /** 物品筛选：分类与图标加载、勾选、计数与已选管理。 */
 export function useItemFilter(emit: {
@@ -19,12 +19,12 @@ export function useItemFilter(emit: {
 }) {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
+  const { switchLayerGroup } = useMapCommands()
+  const { showNotice } = useClientNotice()
 
   const selectedItemList = computed(() => mapStore.selectedItemList)
-  const iconListMap = ref(new Map<string | number, string>())
   const selectorType = ref(false)
-  const typeList = ref<Record<string, any>[]>([])
-  const typeListMap = ref(new Map<string, Record<string, any>>())
+  const typeList = ref<Array<ItemRecord & { fold: boolean }>>([])
   const chestType = ref(10)
   const itemLoading = ref(false)
   const itemList = ref<Record<string | number, ItemRecord[]>>({})
@@ -52,34 +52,24 @@ export function useItemFilter(emit: {
       .then(
         axios.spread((res1, res2) => {
           mapStore.iconList = res1.data.data.record
-          for (const i of res2.data.data.record) {
-            if (i.specialFlag != 1) {
-              typeList.value.push(i)
-              typeListMap.value.set(i.name, {
-                ...i,
-                fold: false,
-              })
-            }
-          }
+          typeList.value = (res2.data.data.record as ItemRecord[])
+            .filter(i => i.specialFlag != 1)
+            .map(i => ({ ...i, fold: false }))
           itemLoading.value = false
-          cacheIconList()
         }),
       )
   })
 
-  // 切换下拉项的函数
-  function getItemFold(item: Record<string, any>) {
-    if (typeList.value.length != 0) {
-      return typeListMap.value.get(item.name)?.fold
-    }
+  // 读取分类下拉的展开状态
+  function getItemFold(item: ItemRecord) {
+    return typeList.value.find(i => i.name == item.name)?.fold
   }
 
-  // 切换下拉项的函数
-  function switchItemFold(item: Record<string, any>) {
-    const fold = typeListMap.value.get(item.name)?.fold
-    const entry = typeListMap.value.get(item.name)
+  // 切换分类下拉的展开状态
+  function switchItemFold(item: ItemRecord) {
+    const entry = typeList.value.find(i => i.name == item.name)
     if (entry) {
-      entry.fold = !fold
+      entry.fold = !entry.fold
     }
   }
 
@@ -119,14 +109,8 @@ export function useItemFilter(emit: {
   }
 
   // 查询物品类型对应的图标
-  function getItemIcon(value: Record<string, any>) {
-    if (!iconListMap.value.has(value.iconId)) {
-      iconListMap.value.set(
-        value.iconId,
-        defaultIconUrl,
-      )
-    }
-    return iconListMap.value.get(value.iconId)
+  function getItemIcon(value: { iconId?: number }) {
+    return mapStore.iconUrlOf(value.iconId)
   }
 
   // 添加物品选项
@@ -157,48 +141,38 @@ export function useItemFilter(emit: {
     if (index == -1) {
       value.area = areaStore.selectedChildArea.name
       mapStore.selectedItemList.push(value)
-      mapStore.changeItem = {
+      switchLayerGroup({
         item: value,
         type: 1,
-      }
+      })
     }
     else {
-      mapStore.changeItem = {
+      switchLayerGroup({
         item: _.cloneDeep(mapStore.selectedItemList[index]),
         type: 0,
-      }
+      })
       mapStore.selectedItemList.splice(index, 1)
     }
     if (value.typeIdList.includes(10) || value.typeIdList.includes(11)) {
       emit('refresh')
     }
-    showNonOfficialMsg()
+    showNotice()
   }
 
   // 清除所有已选项
   function closeAll() {
     mapStore.selectedItemList = []
     clearLayers()
-    showNonOfficialMsg()
+    showNotice()
   }
 
-  // 图片路径映射表
-  function cacheIconList() {
-    mapStore.iconList.forEach(({ id, url }) => {
-      iconListMap.value.set(id, url)
-    })
-  }
-
-  // 图片加载异常处理
-  function handleItemIconError(value: Record<string, any>) {
-    iconListMap.value.set(
-      value.iconId,
-      defaultIconUrl,
-    )
+  // 图片加载异常处理：记录兜底映射，由 store 的图标 getter 统一生效
+  function handleItemIconError(value: { iconId?: number }) {
+    mapStore.markIconFallback(value.iconId)
   }
 
   // 隐藏无可选性的分类
-  function checkItemLength(item: Record<string, any>) {
+  function checkItemLength(item: ItemRecord) {
     if (item.id != 9) {
       if (
         itemList.value[item.id] == undefined
@@ -211,7 +185,7 @@ export function useItemFilter(emit: {
   }
 
   // 计算计数的点位数量，反映到物品选择器上
-  function countLayer(item: Record<string, any>) {
+  function countLayer(item: ItemRecord) {
     if (mapStore.layerCount.get(item.id)) {
       return mapStore.layerCount.get(item.id)
     }

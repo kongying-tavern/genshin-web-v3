@@ -1,3 +1,5 @@
+import type { LayerGroup } from 'leaflet'
+import type { ChangeItem, PluginConfig } from 'src/types'
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
@@ -15,19 +17,19 @@ interface MapLayer {
   loading: Ref<boolean>
   undergroundOpacity: Ref<boolean>
   undergroundShow: Ref<boolean>
-  getItemIcon: (item: any) => string
-  switchLayerGroup: (val: any) => void
+  getItemIcon: (item: { iconId?: number }) => string
+  switchLayerGroup: (val: ChangeItem) => void
   markCount: () => void
   teleportLayerInit: () => void
   teleportState: Ref<boolean>
   opacitySwitch: () => void
   undergroundOpacitySwitch: () => void
   initChestGroup: () => void
-  getChestGroup: () => any
+  getChestGroup: () => LayerGroup
 }
 
 interface Popup {
-  openPopup: (e: any, layerGroup: any) => void
+  openPopup: (e: unknown, layerGroup: unknown) => void
 }
 
 /** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
@@ -77,7 +79,7 @@ export function useMapBootstrap(options: {
     loadMapConfig().then(() => {
       const area = areaStore.selectedChildArea || val
       const pluginConfig = (mapPluginConfig.value || {})[area?.code]
-      const pluginExtra = (pluginConfig as any)?.extra || []
+      const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
       mapLayer.undergroundShow.value = pluginExtra.includes('underground')
 
       const { redrawMap } = drawMap(area?.code)
@@ -92,10 +94,6 @@ export function useMapBootstrap(options: {
       // 底图就绪后处理 URL 定位参数（内部保证只执行一次）
       urlTarget?.apply()
     })
-  })
-
-  watch(() => mapStore.changeItem, (val) => {
-    mapLayer.switchLayerGroup(val!)
   })
 
   watch(() => mapStore.teleportList, () => {

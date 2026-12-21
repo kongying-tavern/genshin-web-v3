@@ -127,7 +127,7 @@ function createIconOptions(
   }
 
   // 处理extra数据
-  let extraData: any = {}
+  let extraData: unknown = {}
   try {
     if (typeof extra === 'string') {
       extraData = JSON.parse(extra)
@@ -142,7 +142,8 @@ function createIconOptions(
 
   if (_.isPlainObject(extraData) && !_.isEmpty(extraData)) {
     const className = options.className
-    if (extraData?.underground?.is_underground) {
+    const extraInfo = extraData as { underground?: { is_underground?: boolean } }
+    if (extraInfo.underground?.is_underground) {
       options.className = `${className} marker_underground`
     }
   }
@@ -298,6 +299,24 @@ function layerMark(layer: TypedMarker, markType?: string): TypedMarker {
   return layer
 }
 
+interface ClusterParent {
+  silentlyUpdate?: () => void
+  __parent?: ClusterParent
+}
+
+interface MarkedMarker {
+  __parent?: ClusterParent
+}
+
+/** 标记状态变化后，向上刷新该点位所属的每一级聚合点。 */
+function updateClusterByMarker(marker: MarkedMarker) {
+  let parent = marker.__parent
+  while (parent) {
+    parent.silentlyUpdate?.()
+    parent = parent.__parent
+  }
+}
+
 export {
   createIconOptions,
   layerGroupRegister,
@@ -305,4 +324,5 @@ export {
   layerMark,
   layerRegister,
   subGroupRegister,
+  updateClusterByMarker,
 }

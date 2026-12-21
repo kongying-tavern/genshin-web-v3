@@ -25,6 +25,10 @@ export function getMarkedLayers(): unknown[] {
   return JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
 }
 
+export function setMarkedLayers(ids: unknown[]): void {
+  localStorage.setItem(markedLayersKey, JSON.stringify(ids))
+}
+
 export function isMarkedLayer(id: unknown): boolean {
   return getMarkedLayers().includes(id)
 }

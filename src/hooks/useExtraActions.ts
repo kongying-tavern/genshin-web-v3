@@ -101,7 +101,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
         class: 'q-pb-lg',
         dark: true,
         grid: true,
-        actions: optionsList as any,
+        actions: optionsList as unknown as NonNullable<Parameters<typeof $q.bottomSheet>[0]>['actions'],
       })
       .onOk((action) => {
         action = action || {}

@@ -9,7 +9,6 @@ interface AreaState {
   selectedArea: string
   selectedTopArea: Partial<AreaItem>
   selectedChildArea: Partial<AreaItem>
-  areaSelectorDom: unknown
 }
 
 export const useAreaStore = defineStore('area', {
@@ -18,7 +17,6 @@ export const useAreaStore = defineStore('area', {
     selectedArea: '',
     selectedTopArea: {},
     selectedChildArea: {},
-    areaSelectorDom: null,
   }),
   getters: {
     areaMapCode(state) {

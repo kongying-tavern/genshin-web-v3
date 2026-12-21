@@ -5,17 +5,18 @@ import {
   siteUrl,
 } from 'src/shared/siteUrls'
 import { ref } from 'vue'
-import { isOfficialClient } from './clientEnv'
+import { isOfficialClient } from '../utils/clientEnv'
 
-const nonOfficialMsgVisible = ref(false)
+// 模块级闸门：所有调用方共享"只提示一次"的语义
+const noticeShown = ref(false)
 
-export function showNonOfficialMsg() {
-  if (nonOfficialMsgVisible.value) {
-    return
-  }
-
-  if (!isOfficialClient.value) {
-    nonOfficialMsgVisible.value = true
+/** 非官方客户端提示，整个会话只弹一次。 */
+export function useClientNotice() {
+  function showNotice() {
+    if (noticeShown.value || isOfficialClient.value) {
+      return
+    }
+    noticeShown.value = true
     Dialog.create({
       title: '【空荧酒馆】通知',
       html: true,
@@ -35,5 +36,9 @@ export function showNonOfficialMsg() {
         `,
       persistent: true,
     })
+  }
+
+  return {
+    showNotice,
   }
 }

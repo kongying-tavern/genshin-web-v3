@@ -4,14 +4,15 @@ import type { PopupLayerEvent } from 'src/types'
 import { openURL } from 'quasar'
 import { noImageUrl } from 'src/shared/imageUrls'
 import { rythmAranaIsSupported, rythmAranaPlay } from 'src/utils/rythmArana'
-import { ttsIsPlaying, ttsIsSupported, ttsSpeechPlay } from 'src/utils/tts'
 import { usePopupLayer } from '../hooks/usePopupLayer'
+import { useTts } from '../hooks/useTts'
 
 const props = defineProps<{ layer: PopupLayerEvent }>()
 const emit = defineEmits<{
   close: []
 }>()
 
+const tts = useTts()
 const {
   layerData,
   fullImgWindow,
@@ -63,12 +64,12 @@ const {
           @click="rythmAranaPlay(layerData.content)"
         />
         <q-avatar
-          v-if="ttsIsSupported"
+          v-if="tts.isSupported"
           class="sound_btn hover_active_btn"
-          :icon="ttsIsPlaying ? 'mdi-volume-off' : 'mdi-volume-high'"
+          :icon="tts.isPlaying ? 'mdi-volume-off' : 'mdi-volume-high'"
           font-size="30px"
           text-color="white"
-          @click="ttsSpeechPlay(layerData.content)"
+          @click="tts.speak(layerData.content)"
         />
         <q-avatar
           v-if="layerData.videoPath != ''"

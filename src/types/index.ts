@@ -39,14 +39,74 @@ export interface ItemRecord {
   typeIdList?: number[]
   count?: number
   area?: string
-  [key: string]: any
+  specialFlag?: number
+  [key: string]: unknown
 }
 
 /** 物品图标条目（来自 /icon 接口） */
 export interface IconRecord {
   id: number
   url: string
-  [key: string]: any
+  [key: string]: unknown
+}
+
+/** Gitee gist 形态的云端存档条目。 */
+export interface SaveGist {
+  id: string
+  description?: string
+  created_at: string
+  updated_at: string
+  created_at_ts?: number
+  updated_at_ts?: number
+  files: Record<string, { content: string }>
+}
+
+/** 分层遮罩的一级配置：分组。 */
+export interface OverlayGroupConfig {
+  label?: string
+  value?: string
+  url?: string
+  urlTemplate?: string
+  bounds?: unknown[]
+  multiple?: boolean
+  role?: string
+  children?: OverlayItemConfig[]
+  [key: string]: unknown
+}
+
+/** 分层遮罩的二级配置：条目。 */
+export interface OverlayItemConfig {
+  label?: string
+  value?: string
+  url?: string
+  urlTemplate?: string
+  bounds?: unknown[]
+  chunks?: OverlayChunkConfig[]
+  [key: string]: unknown
+}
+
+/** 分层遮罩的三级配置：切片。 */
+export interface OverlayChunkConfig {
+  label?: string
+  value?: string
+  url?: string
+  bounds?: unknown[]
+  [key: string]: unknown
+}
+
+/** 分层遮罩插件配置（webapp.json 的 overlayConfig 段）。 */
+export interface OverlayConfig {
+  panelIcon?: string
+  panelIconColor?: string
+  overlayMask?: string
+  overlayMaskOnSelected?: boolean
+  overlayMaskOpacity?: number
+  urlTemplate?: string
+  idTemplate?: string
+  multiple?: boolean
+  role?: string
+  overlays?: OverlayGroupConfig[]
+  [key: string]: unknown
 }
 
 /** 已选项变更标记，供 IndexPage 侦听后同步图层 */
@@ -58,22 +118,26 @@ export interface ChangeItem {
 /** 地图插件配置（webapp.json 的 plugins 段，按地区 code 索引） */
 export interface PluginConfig {
   overlay?: boolean
-  overlayConfig?: Record<string, any> & {
-    panelIcon?: string
-    panelIconColor?: string
-    overlayMask?: string
-    overlayMaskOnSelected?: boolean
-    overlayMaskOpacity?: number
-  }
+  overlayConfig?: OverlayConfig
   extra?: string[]
-  [key: string]: any
+  [key: string]: unknown
+}
+
+/** 点位弹窗展示的业务数据。 */
+export interface PopupLayerData {
+  markerTitle: string
+  id: number
+  content: string
+  picture: string
+  videoPath: string
+  [key: string]: unknown
 }
 
 /** Leaflet popupopen 事件对象，opt 为点位携带的业务数据 */
 export interface PopupLayerEvent {
   target: {
     options: {
-      data: Record<string, any>
+      data: PopupLayerData
       icon: { options: { teleport?: boolean } }
     }
   }

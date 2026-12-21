@@ -1,13 +1,19 @@
 <!-- 物品选择器 -->
 <script setup lang="ts">
-import { useAreaStore } from 'src/stores/areaStore'
+import { useTemplateRef, watch } from 'vue'
+import { useAreaMount } from '../hooks/areaMount'
 import { useItemFilter } from '../hooks/useItemFilter'
 
 const emit = defineEmits<{
   refresh: []
 }>()
 
-const areaStore = useAreaStore()
+// useTemplateRef 绑定本组件的挂载节点，再同步给跨组件共享的 ref
+const mountEl = useTemplateRef<HTMLElement>('areaMount')
+const areaMountRef = useAreaMount()
+watch(mountEl, (el) => {
+  areaMountRef.value = el
+}, { immediate: true })
 
 const baseUrl = import.meta.env.BASE_URL
 
@@ -194,7 +200,7 @@ const {
           </div>
         </div>
         <!-- 地区选择器（远程挂载） -->
-        <div :ref="el => areaStore.areaSelectorDom = el" class="area_selector_foreign" />
+        <div ref="areaMount" class="area_selector_foreign" />
       </div>
     </div>
   </div>

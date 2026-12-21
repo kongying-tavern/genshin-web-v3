@@ -27,14 +27,14 @@ const saveColumns: QTableProps['columns'] = [
     align: 'center',
     label: '创建时间',
     field: 'created_at_ts',
-    format: (val: any) => formatTimestamp(val),
+    format: (val: unknown) => formatTimestamp(val),
   },
   {
     name: 'updated_at',
     align: 'center',
     label: '最后修改时间',
     field: 'updated_at_ts',
-    format: (val: any) => formatTimestamp(val),
+    format: (val: unknown) => formatTimestamp(val),
   },
   {
     name: 'handle',

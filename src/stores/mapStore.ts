@@ -1,31 +1,39 @@
-import type { ChangeItem, IconRecord, ItemRecord } from 'src/types'
+import type { IconRecord, ItemRecord } from 'src/types'
 import { defineStore } from 'pinia'
+import { defaultIconUrl } from 'src/shared/imageUrls'
 
 interface MapState {
-  changeItem: ChangeItem | null
   selectedItemList: ItemRecord[]
   teleportList: ItemRecord[]
   iconList: IconRecord[]
-  pendingSave: any | null
+  iconFallbacks: Record<string | number, string>
   changeMark: boolean
   layerCount: Map<number, number>
-  markerToggled: {
-    leafletId: number
-    layerId: number
-    marked: boolean
-    itemList: Array<{ itemId: number, count: number }>
-  } | null
 }
 
 export const useMapStore = defineStore('map', {
   state: (): MapState => ({
-    changeItem: null,
     selectedItemList: [],
     teleportList: [],
     iconList: [],
-    pendingSave: null,
+    iconFallbacks: {},
     changeMark: false,
     layerCount: new Map<number, number>(),
-    markerToggled: null,
   }),
+  getters: {
+    // 图标查找的唯一来源：加载失败的图标由覆盖表兜底为默认图
+    iconUrlOf: state => (iconId: string | number | undefined) => {
+      const fallback = state.iconFallbacks[iconId as string | number]
+      if (fallback) {
+        return fallback
+      }
+      const icon = state.iconList.find(item => item.id == iconId)
+      return icon?.url ?? defaultIconUrl
+    },
+  },
+  actions: {
+    markIconFallback(iconId: string | number) {
+      this.iconFallbacks[iconId] = defaultIconUrl
+    },
+  },
 })
