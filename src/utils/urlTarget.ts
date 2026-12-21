@@ -14,6 +14,7 @@ import {
   queryItemLayerById,
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
+import { defaultIconUrl } from 'src/shared/constants'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { markedLayersKey } from '../shared/storageKeys'
 import { layerGroupRegister, layerMark } from './mapLayer'
@@ -117,7 +118,7 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
     // icon_list 映射成真实 url，否则会取到别的物品图标。
     const iconUrl
       = hooks.getItemIcon?.(itemInfo)
-        ?? 'https://assets.yuanshen.site/icons/-1.png'
+        ?? defaultIconUrl
 
     queryItemLayerInfoList({
       typeIdList: [],

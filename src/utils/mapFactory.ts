@@ -3,6 +3,7 @@
 // 地图初始化
 import * as L from 'leaflet'
 import _ from 'lodash'
+import { tileUrlPrefix } from 'src/shared/constants'
 import { mapPluginConfig, mapTilesConfig } from 'src/shared/mapConfig'
 import { mapDom } from 'src/shared/mapState'
 import 'leaflet/dist/leaflet.css'
@@ -30,7 +31,7 @@ function createMapLayer(
   mapTilesOffset = [0, 0],
   extension = 'png',
 ) {
-  const tilesPreUrl = 'https://assets.yuanshen.site/tiles_'
+  const tilesPreUrl = tileUrlPrefix
 
   L.TileLayer.T = L.TileLayer.extend({
     getTileUrl(coords) {

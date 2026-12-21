@@ -1,6 +1,7 @@
 import { useQuasar } from 'quasar'
 import { getGiteeGist, getGiteeToken, refreshGiteeToken } from 'src/service/userRequest'
 import { clientList } from 'src/shared/clientKeys'
+import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/constants'
 import { useMapStore } from 'src/stores/mapStore'
 import { createNotify, getCookies, getStorage, setCookies, setStorage } from 'src/utils/common'
 import { toTimestampString } from 'src/utils/time'
@@ -91,13 +92,13 @@ export function useGiteeAuth(emit: {
       .onOk(() => {
         if (process.env.DEV) {
           window.location.href
-            = 'https://gitee.com/oauth/authorize?client_id=277ea02bae5fce96d432b7609ba03266482c00ef2d99639c71f5d3389ff01228&redirect_uri=http://localhost:9000/&response_type=code'
+            = `${giteeAuthorizeUrl}?client_id=${devClientId}&redirect_uri=${devRedirectUrl}&response_type=code`
         }
         else {
           const randomNum = Math.floor(Math.random() * 200)
           const clientId = clientList[randomNum][0]
           localStorage.setItem(giteeClientIdKey, String(randomNum))
-          window.location.href = `https://gitee.com/oauth/authorize?client_id=${clientId}&redirect_uri=https://yuanshen.site/login.html&response_type=code`
+          window.location.href = `${giteeAuthorizeUrl}?client_id=${clientId}&redirect_uri=${loginRedirectUrl}&response_type=code`
         }
       })
   }

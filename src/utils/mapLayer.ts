@@ -1,6 +1,7 @@
 import * as L from 'leaflet'
 // 点位相关
 import _ from 'lodash'
+import { defaultIconUrl } from 'src/shared/constants'
 import 'leaflet/dist/leaflet.css'
 import '../vendor/leaflet_markercluster/leaflet.markercluster-src.js'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
@@ -36,9 +37,9 @@ function createIconOptions(
 </svg>
 <img id="markerIcon" width="22" height="22" style="margin: 0 auto;left: 0;right: 0;top: 5px; position: absolute" src="${
   url == ''
-    ? 'https://assets.yuanshen.site/icons/-1.png'
+    ? defaultIconUrl
     : url
-}" onerror="javascript:this.src='https://assets.yuanshen.site/icons/-1.png';"/>
+}" onerror="javascript:this.src='${defaultIconUrl}';"/>
 <svg width="32" height="32" viewBox="0 0 64 64" version="1.1"
     style="margin: 0 auto;left: 0;right: 0;top: 0px; position: absolute"
     xmlns="http://www.w3.org/2000/svg"
@@ -117,7 +118,7 @@ function createIconOptions(
     type,
     teleport: false,
     iconUrl: url == ''
-      ? 'https://assets.yuanshen.site/icons/-1.png'
+      ? defaultIconUrl
       : url,
     // shadowUrl: `https://assets.yuanshen.site/icons/loc_02_${type}.png`,
     iconSize: [32, 35], // size of the icon
@@ -177,9 +178,9 @@ function createIconOptions(
         options.html = `
         <img id="markerIcon" width="30" height="43" style="margin: 0 auto;left: 0;right: 0;top: 5px; position: absolute" src="${
           url == ''
-            ? 'https://assets.yuanshen.site/icons/-1.png'
+            ? defaultIconUrl
             : url
-        }" onerror="javascript:this.src='https://assets.yuanshen.site/icons/-1.png';"/>
+        }" onerror="javascript:this.src='${defaultIconUrl}';"/>
         <div class="marker_underground_teleport"></div>
         `
         return options
@@ -195,9 +196,9 @@ function createIconOptions(
         options.html = `
         <img id="markerIcon" width="23" height="33" style="margin: 0 auto;left: 0;right: 0;top: 5px; position: absolute" src="${
           url == ''
-            ? 'https://assets.yuanshen.site/icons/-1.png'
+            ? defaultIconUrl
             : url
-        }" onerror="javascript:this.src='https://assets.yuanshen.site/icons/-1.png';"/>
+        }" onerror="javascript:this.src='${defaultIconUrl}';"/>
         <div class="marker_underground_teleport"></div>
         `
         return options
@@ -216,9 +217,9 @@ function createIconOptions(
         options.html = `
         <img id="markerIcon" width="33" height="33" style="margin: 0 auto;left: 0;right: 0;top: 5px; position: absolute" src="${
           url == ''
-            ? 'https://assets.yuanshen.site/icons/-1.png'
+            ? defaultIconUrl
             : url
-        }" onerror="javascript:this.src='https://assets.yuanshen.site/icons/-1.png';"/>
+        }" onerror="javascript:this.src='${defaultIconUrl}';"/>
         <div class="marker_underground_teleport"></div>
         `
         return options

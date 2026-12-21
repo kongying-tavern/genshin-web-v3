@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { Cookies } from 'quasar'
+import { devClientId, devClientSecret, devRedirectUrl, giteeGistApiUrl, giteeTokenUrl, loginRedirectUrl } from 'src/shared/constants'
 import { clientList } from '../shared/clientKeys'
 import { giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey, tokenExpireKey, userTokenKey } from '../shared/storageKeys'
 import { createNotify, getStorage } from '../utils/common'
@@ -78,10 +79,10 @@ function getGiteeToken() {
       grant_type: 'authorization_code',
       code: getStorage(giteeUserCodeKey),
       client_id:
-        '277ea02bae5fce96d432b7609ba03266482c00ef2d99639c71f5d3389ff01228',
-      redirect_uri: 'http://localhost:9000/',
+        devClientId,
+      redirect_uri: devRedirectUrl,
       client_secret:
-        'bf49d65a1a9e66878a29ff71756d599243206959d24cc1dc623de3d8dfcfb049',
+        devClientSecret,
     }
   }
   else {
@@ -89,14 +90,14 @@ function getGiteeToken() {
       grant_type: 'authorization_code',
       code: getStorage(giteeUserCodeKey),
       client_id: clientList[localStorage.getItem(giteeClientIdKey)][0],
-      redirect_uri: 'https://yuanshen.site/login.html',
+      redirect_uri: loginRedirectUrl,
       client_secret:
         clientList[localStorage.getItem(giteeClientIdKey)][1],
     }
   }
   return axios({
     method: 'post',
-    url: 'https://gitee.com/oauth/token',
+    url: giteeTokenUrl,
     params,
   })
 }
@@ -104,7 +105,7 @@ function getGiteeToken() {
 function refreshGiteeToken() {
   return axios({
     method: 'post',
-    url: 'https://gitee.com/oauth/token',
+    url: giteeTokenUrl,
     params: {
       grant_type: 'refresh_token',
       refresh_token: getStorage(giteeRefreshTokenKey),
@@ -117,7 +118,7 @@ function refreshGiteeToken() {
 function getGiteeGist() {
   return axios({
     method: 'get',
-    url: 'https://gitee.com/api/v5/gists',
+    url: giteeGistApiUrl,
     params: {
       access_token: getStorage(giteeAccessTokenKey),
       page: 1,
@@ -129,7 +130,7 @@ function getGiteeGist() {
 function addGiteeGist(data) {
   return axios({
     method: 'post',
-    url: 'https://gitee.com/api/v5/gists',
+    url: giteeGistApiUrl,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -143,7 +144,7 @@ function addGiteeGist(data) {
 function editGiteeGist(data) {
   return axios({
     method: 'patch',
-    url: `https://gitee.com/api/v5/gists/${data.id}`,
+    url: `${giteeGistApiUrl}/${data.id}`,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -157,7 +158,7 @@ function editGiteeGist(data) {
 function deleteGiteeGist(data) {
   return axios({
     method: 'delete',
-    url: `https://gitee.com/api/v5/gists/${data.id}`,
+    url: `${giteeGistApiUrl}/${data.id}`,
     params: {
       access_token: getStorage(giteeAccessTokenKey),
     },

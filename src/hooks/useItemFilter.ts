@@ -6,6 +6,7 @@ import {
   queryItemList,
   queryType,
 } from 'src/service/baseRequest'
+import { defaultIconUrl } from 'src/shared/constants'
 import { mapSelectedItems } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
@@ -134,7 +135,7 @@ export function useItemFilter(emit: {
     if (!iconListMap.value.has(value.iconId)) {
       iconListMap.value.set(
         value.iconId,
-        'https://assets.yuanshen.site/icons/-1.png',
+        defaultIconUrl,
       )
     }
     return iconListMap.value.get(value.iconId)
@@ -205,7 +206,7 @@ export function useItemFilter(emit: {
   function handleItemIconError(value: Record<string, any>) {
     iconListMap.value.set(
       value.iconId,
-      'https://assets.yuanshen.site/icons/-1.png',
+      defaultIconUrl,
     )
   }
 

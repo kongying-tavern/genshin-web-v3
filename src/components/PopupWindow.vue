@@ -1,6 +1,7 @@
 <!-- 点击地图上的点位的弹窗 -->
 <script setup lang="ts">
 import { openURL } from 'quasar'
+import { noImageUrl } from 'src/shared/constants'
 import { rythmAranaIsSupported, rythmAranaPlay } from 'src/utils/rythmArana'
 import { ttsIsPlaying, ttsIsSupported, ttsSpeechPlay } from 'src/utils/tts'
 import { usePopupLayer } from '../hooks/usePopupLayer'
@@ -49,7 +50,7 @@ const {
           class="layer_img"
           :src="
             layerData.picture == ''
-              ? 'https://assets.yuanshen.site/images/noImage.png'
+              ? noImageUrl
               : layerData.picture
           "
           spinner-color="primary"
@@ -117,7 +118,7 @@ const {
           class="layer_img"
           :src="
             layerData.picture == ''
-              ? 'https://assets.yuanshen.site/images/noImage.png'
+              ? noImageUrl
               : layerData.picture
           "
           style="height: 100%; width: 100%"

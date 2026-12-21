@@ -5,6 +5,7 @@ import {
   queryItemLayerById,
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
+import { defaultIconUrl } from 'src/shared/constants'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
@@ -49,7 +50,7 @@ export function useMapLayer(options: {
     if (icon != undefined) {
       return icon.url
     }
-    return 'https://assets.yuanshen.site/icons/-1.png'
+    return defaultIconUrl
   }
 
   // 切换点位的显隐
@@ -251,7 +252,7 @@ export function useMapLayer(options: {
         getBeta: 0,
       }).then((res) => {
         for (const i of res.data.data) {
-          let iconUrl = 'https://assets.yuanshen.site/icons/-1.png'
+          let iconUrl = defaultIconUrl
           let iconName = 'off'
           for (const x of i.itemList) {
             const iconItem = iconItemList.find(item => item.itemId == x.itemId)
