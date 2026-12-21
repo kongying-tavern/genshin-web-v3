@@ -43,11 +43,6 @@ export default defineConfig((/* ctx */) => {
     // https://v2.quasar.dev/quasar-cli/prefetch-feature
     // preFetch: true,
 
-    // app boot file (/src/boot)
-    // --> boot files are part of "main.js"
-    // https://v2.quasar.dev/quasar-cli/boot-files
-    boot: ['axios'],
-
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#css
     css: ['~/src/assets/css/app.scss'],
 

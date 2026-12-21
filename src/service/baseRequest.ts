@@ -1,7 +1,7 @@
 import type { Method } from 'axios'
-import { api } from '../boot/axios'
 import { userTokenKey } from '../shared/storageKeys'
 import { getCookies } from '../utils/storage'
+import { api } from './api'
 import { getUserToken } from './userRequest'
 
 const isToyBuild = process.env.TOY_BUILD === 'true'
