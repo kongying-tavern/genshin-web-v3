@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { QTableProps } from 'quasar'
+import { formatTimestamp } from 'src/utils/time'
 import { useSaveData } from '../hooks/useSaveData'
 
 const emit = defineEmits<{
@@ -6,10 +8,45 @@ const emit = defineEmits<{
   logout: []
 }>()
 
+// q-table 列配置属于视图关注点，留在组件内
+const saveColumns: QTableProps['columns'] = [
+  {
+    name: 'state',
+    align: 'center',
+    label: '状态',
+    field: 'state',
+  },
+  {
+    name: 'description',
+    align: 'center',
+    label: '存档名称',
+    field: 'description',
+  },
+  {
+    name: 'created_at',
+    align: 'center',
+    label: '创建时间',
+    field: 'created_at_ts',
+    format: (val: any) => formatTimestamp(val),
+  },
+  {
+    name: 'updated_at',
+    align: 'center',
+    label: '最后修改时间',
+    field: 'updated_at_ts',
+    format: (val: any) => formatTimestamp(val),
+  },
+  {
+    name: 'handle',
+    align: 'center',
+    label: '操作',
+    field: 'handle',
+  },
+]
+
 const {
   saveId,
   saveData,
-  saveColumns,
   loading,
   saveCompareWindow,
   localSave,

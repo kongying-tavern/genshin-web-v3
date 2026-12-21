@@ -398,7 +398,6 @@ export function useMapLayer(options: {
 
   return {
     loading,
-    iconList,
     teleportState,
     opacityState,
     undergroundOpacity,
@@ -409,7 +408,6 @@ export function useMapLayer(options: {
     refreshLayerGroup,
     markCount,
     popupCallback,
-    updateClusterByMarker,
     teleportLayerInit,
     teleportSwitch,
     loadSaveData,

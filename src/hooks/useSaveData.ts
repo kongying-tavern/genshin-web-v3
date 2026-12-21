@@ -20,40 +20,6 @@ export function useSaveData(emit: {
 
   const saveId = ref<string | null>('')
   const saveData = ref<any[]>([])
-  const saveColumns: any[] = [
-    {
-      name: 'state',
-      align: 'center',
-      label: '状态',
-      field: 'state',
-    },
-    {
-      name: 'description',
-      align: 'center',
-      label: '存档名称',
-      field: 'description',
-    },
-    {
-      name: 'created_at',
-      align: 'center',
-      label: '创建时间',
-      field: 'created_at_ts',
-      format: (val: any) => formatTimestamp(val),
-    },
-    {
-      name: 'updated_at',
-      align: 'center',
-      label: '最后修改时间',
-      field: 'updated_at_ts',
-      format: (val: any) => formatTimestamp(val),
-    },
-    {
-      name: 'handle',
-      align: 'center',
-      label: '操作',
-      field: 'handle',
-    },
-  ]
   const loading = ref(false)
   const saveMarked = computed(() => mapStore.changeMark)
   const saveCompareWindow = ref(false)
@@ -326,18 +292,14 @@ export function useSaveData(emit: {
   return {
     saveId,
     saveData,
-    saveColumns,
     loading,
-    saveMarked,
     saveCompareWindow,
     localSave,
     cloudSave,
     dateFormat,
-    querySaves,
     addSave,
     updateSave,
     saveCompare,
-    submitData,
     editSaveName,
     loadSave,
     deleteSave,
