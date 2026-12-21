@@ -32,7 +32,10 @@ export const useMapStore = defineStore('map', {
     },
   },
   actions: {
-    markIconFallback(iconId: string | number) {
+    markIconFallback(iconId: string | number | undefined) {
+      if (iconId == null) {
+        return
+      }
       this.iconFallbacks[iconId] = defaultIconUrl
     },
   },

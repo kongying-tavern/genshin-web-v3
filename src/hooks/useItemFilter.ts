@@ -115,20 +115,21 @@ export function useItemFilter(emit: {
 
   // 添加物品选项
   function insertSelectedItem(value: ItemRecord) {
+    const valueTypeIds = value.typeIdList ?? []
     // 宝箱的两种属性是互斥的，只能选择其中一种
-    if (value.typeIdList.includes(10)) {
+    if (valueTypeIds.includes(10)) {
       const array = []
       for (const i of mapStore.selectedItemList) {
-        if (i.typeIdList.includes(11) == false) {
+        if (!(i.typeIdList ?? []).includes(11)) {
           array.push(i)
         }
       }
       mapStore.selectedItemList = array
     }
-    else if (value.typeIdList.includes(11)) {
+    else if (valueTypeIds.includes(11)) {
       const array = []
       for (const i of mapStore.selectedItemList) {
-        if (i.typeIdList.includes(10) == false) {
+        if (!(i.typeIdList ?? []).includes(10)) {
           array.push(i)
         }
       }
@@ -153,7 +154,7 @@ export function useItemFilter(emit: {
       })
       mapStore.selectedItemList.splice(index, 1)
     }
-    if (value.typeIdList.includes(10) || value.typeIdList.includes(11)) {
+    if (valueTypeIds.includes(10) || valueTypeIds.includes(11)) {
       emit('refresh')
     }
     showNotice()
@@ -186,17 +187,17 @@ export function useItemFilter(emit: {
 
   // 计算计数的点位数量，反映到物品选择器上
   function countLayer(item: ItemRecord) {
-    if (mapStore.layerCount.get(item.id)) {
-      return mapStore.layerCount.get(item.id)
-    }
-    return 0
+    return mapStore.layerCount.get(item.id) ?? 0
   }
 
   watch(() => areaStore.selectedChildArea, (val) => {
+    if (val.id == null) {
+      return
+    }
     // 首次启动时地区可能早于分类列表就绪，getItemList 依赖 typeList
     // 初始化 itemList，故等分类列表加载完成后再按地区查询物品
     if (typeListReady) {
-      typeListReady.then(() => getItemList(val.id))
+      typeListReady.then(() => getItemList(val.id as number))
     }
     else {
       getItemList(val.id)

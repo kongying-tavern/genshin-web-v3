@@ -5,7 +5,7 @@ import {
   mapWebConfig,
 } from 'src/shared/mapConfig'
 
-let configPromise = null
+let configPromise: Promise<unknown> | null = null
 
 /** 加载地图配置（只加载一次，所有调用方共享同一个 promise）。 */
 export function loadMapConfig() {

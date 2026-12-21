@@ -23,8 +23,9 @@ export function useGiteeAuth() {
 
   onMounted(() => {
     // 回调时记录用户的 code
-    if (route.query.code != undefined) {
-      setStorage(giteeUserCodeKey, route.query.code)
+    const code = route.query.code
+    if (typeof code === 'string') {
+      setStorage(giteeUserCodeKey, code)
       router.push('/')
     }
     if (

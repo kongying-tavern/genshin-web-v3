@@ -75,7 +75,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
       },
     ]
 
-    optionsList = _.chain(optionsList)
+    optionsList = optionsList
       .map((v) => {
         v.label = _.isFunction(v.label)
           ? v.label()
@@ -92,8 +92,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
         }
         return v
       })
-      .filter(v => v)
-      .value() as typeof optionsList
+      .filter((v): v is NonNullable<typeof v> => v != null)
 
     $q
       .bottomSheet({

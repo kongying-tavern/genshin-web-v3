@@ -1,6 +1,7 @@
 // 地图的构建函数
 
 // 地图初始化
+import type { LatLng, Point } from 'leaflet'
 import * as L from 'leaflet'
 import _ from 'lodash'
 import { mapPluginConfig, mapTilesConfig } from 'src/shared/mapConfig'
@@ -20,18 +21,30 @@ function getMapPluginConfig(areaCode = '') {
   return mapPluginConfig.value[areaCode] || {}
 }
 
+/** createMapConfig 归一后必定带值的瓦片配置。 */
+interface ResolvedTilesConfig {
+  code?: string
+  center: [number, number]
+  size: [number, number]
+  tilesOffset: [number, number]
+  extension: string
+  extend?: string
+  settings?: Record<string, unknown>
+  [key: string]: unknown
+}
+
 // 地图别名：twt31 大世界，qd28 梦想群岛，yxg2 渊下宫/三界路飨祭，qd 群岛1，qd2 群岛2
 function createMapLayer(
-  areaIdx,
-  mapCenter,
-  mapSize,
-  mapTilesOffset = [0, 0],
+  areaIdx: string,
+  mapCenter: [number, number],
+  mapSize: [number, number],
+  mapTilesOffset: [number, number] = [0, 0],
   extension = 'png',
 ) {
   const tilesPreUrl = tileUrlPrefix
 
   L.TileLayer.T = L.TileLayer.extend({
-    getTileUrl(coords) {
+    getTileUrl(coords: L.Coords) {
       const { x } = coords
       const { y } = coords
       const z = coords.z + 13
@@ -75,20 +88,20 @@ function createMapConfig(areaConfigCode = '') {
   else if (mapTilesConfig.value['提瓦特-base0']) {
     tilesKey = '提瓦特-base0'
   }
-  let tilesConfig = mapTilesConfig.value[tilesKey] || {}
+  const tilesConfig = mapTilesConfig.value[tilesKey] || {}
 
   // 继承配置
   const tilesExtendName = tilesConfig.extend || ''
-  tilesConfig = _.defaultsDeep(
+  const resolvedConfig = _.defaultsDeep(
     {},
     tilesConfig,
     mapTilesConfig.value[tilesExtendName] || {},
     tilesConfigDefault,
-  )
+  ) as ResolvedTilesConfig
 
   return {
     tilesKey,
-    tilesConfig,
+    tilesConfig: resolvedConfig,
     areaCode: areaConfigCode,
   }
 }
@@ -113,14 +126,14 @@ function createMapTiles(areaConfigCode = '') {
     transformation: new L.Transformation(1, 0, 1, 0),
     projection: {
       // 将地理坐标投影为CRS所接受的单位坐标
-      project(latlng) {
+      project(latlng: LatLng) {
         return new L.Point(
           latlng.lat + mapCenter[0],
           latlng.lng + mapCenter[1],
         )
       },
       // 给定CRS坐标，反向投影为地理坐标
-      unproject(point) {
+      unproject(point: Point) {
         return new L.LatLng(point.x - mapCenter[0], point.y - mapCenter[1])
       },
     },
@@ -171,8 +184,8 @@ function createMapTiles(areaConfigCode = '') {
   }
 }
 
-function createMap(settings = {}, tiles) {
-  const map = L.map(mapDom.value, settings).addLayer(tiles)
+function createMap(settings: L.MapOptions = {}, tiles: L.TileLayer) {
+  const map = L.map(mapDom.value as HTMLElement, settings).addLayer(tiles)
 
   L.control
     .attribution({
@@ -192,11 +205,11 @@ function createMap(settings = {}, tiles) {
   return { tiles, map }
 }
 
-function addMapOverlay(imageUrl, imageBounds, opts = {}) {
+function addMapOverlay(imageUrl: string, imageBounds: L.LatLngBoundsExpression, opts: L.ImageOverlayOptions = {}) {
   return L.imageOverlay(imageUrl, imageBounds, opts)
 }
 
-function addMapPolygon(polygon = [], opts = {}) {
+function addMapPolygon(polygon: L.LatLngExpression[] | L.LatLngExpression[][] = [], opts: L.PolylineOptions = {}) {
   return L.polygon(polygon, opts)
 }
 

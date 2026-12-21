@@ -250,7 +250,7 @@ function layerRegister(data: MarkerData, iconUrl: string, type = 'off') {
   })
   return marker
 }
-function layerGroupRegister(gather = true, data: MarkerData[] = [], iconUrl = '') {
+function layerGroupRegister(gather = true, data: MarkerData[] = [], iconUrl = ''): L.LayerGroup {
   const layerGroup = L.markerClusterGroup({
     iconUrl,
     maxClusterRadius: gather ? 24 : 0,
@@ -276,6 +276,7 @@ function subGroupRegister(parentGroup: L.LayerGroup, data: MarkerData[] = [], ic
 type TypedMarker = L.Marker & {
   options: L.MarkerOptions & {
     icon: L.DivIcon & { options: IconOptions }
+    data?: { extra?: unknown }
   }
 }
 
@@ -284,7 +285,7 @@ function layerMark(layer: TypedMarker, markType?: string): TypedMarker {
     ? layer.options.icon.options.type
     : markType
   let icon: L.DivIcon
-  const extra = layer.options.data.extra
+  const extra = layer.options.data?.extra
   const iconUrl = layer.options.icon.options.iconUrl as string
   if (type == 'on') {
     icon = L.divIcon(createIconOptions(iconUrl, 'off', extra))
@@ -316,6 +317,8 @@ function updateClusterByMarker(marker: MarkedMarker) {
     parent = parent.__parent
   }
 }
+
+export type { TypedMarker }
 
 export {
   createIconOptions,

@@ -1,3 +1,4 @@
+import type { ImageOverlay, LatLngBoundsExpression, Layer, PolylineOptions } from 'leaflet'
 import type { AreaItem } from 'src/types'
 import _ from 'lodash'
 import { mapPluginConfig } from 'src/shared/mapConfig'
@@ -11,6 +12,17 @@ import {
 } from 'src/utils/mapFactory'
 import { layerGroupRegister } from 'src/utils/mapLayer'
 import { computed, ref, watch } from 'vue'
+
+/** 分层遮罩中可被选中的最小条目（带角色用于计数过滤）。 */
+interface OverlaySelectable {
+  id?: string
+  label?: string
+  value?: string
+  role?: string
+  multiple?: boolean
+  children?: OverlaySelectable[]
+  chunks?: Array<{ label?: string, value?: string, role?: string, url?: string, bounds?: unknown }>
+}
 
 /** 分层遮罩的配置派生、选择与渲染。 */
 export function useOverlay(getArea: () => Partial<AreaItem>) {
@@ -61,10 +73,10 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
   })
 
   const overlayBaseConfig = computed(() => {
-    const overlayConfigList = []
+    const overlayConfigList: Array<{ area: Partial<AreaItem>, overlays: OverlaySelectable[] }> = []
 
     for (const configAreaCode in mapPluginConfig.value) {
-      const overlayList = []
+      const overlayList: OverlaySelectable[] = []
 
       const { tilesConfig } = createMapConfig(configAreaCode)
       const configTilesCode = tilesConfig.code || ''
@@ -99,7 +111,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
         const overlayRole = groupRole || globalRole || ''
 
         const groupChildren = configGroup.children || []
-        const overlayChildren = []
+        const overlayChildren: OverlaySelectable[] = []
         for (const configItem of groupChildren) {
           const itemLabel = configItem.label || ''
           const itemValue = configItem.value || ''
@@ -116,7 +128,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
             itemValue,
           }
 
-          const overlayChunks = []
+          const overlayChunks: NonNullable<OverlaySelectable['chunks']> = []
           for (const configChunk of itemChunks) {
             const chunkLabel = configChunk.label || ''
             const chunkValue = configChunk.value || ''
@@ -240,30 +252,36 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
 
   const overlayAreaTab = ref('')
 
-  const overlaySelections = ref({})
+  // 结构：地区 code -> 分组下标 -> 选中值（单选为字符串，多选为字符串数组）
+  type OverlaySelection = string | string[] | null
+  const overlaySelections = ref<Record<string, OverlaySelection[]>>({})
 
-  const overlaySelectionIds = computed(() =>
-    _.chain(overlaySelections.value)
-      .values()
-      .flattenDeep()
-      .filter(v => v)
-      .uniq()
-      .value(),
-  )
+  const overlaySelectionIds = computed(() => {
+    const ids = new Set<string>()
+    for (const selection of Object.values(overlaySelections.value)) {
+      const flat = selection.flat(Infinity) as Array<string | null>
+      for (const value of flat) {
+        if (value) {
+          ids.add(value)
+        }
+      }
+    }
+    return [...ids]
+  })
 
-  const overlaySelectionCounts = computed(() =>
-    _.chain(overlaySelections.value)
-      .mapValues(
-        v =>
-          _.chain(v)
-            .flattenDeep()
-            .filter(v => v)
-            .uniq()
-            .value()
-            .length,
-      )
-      .value(),
-  )
+  const overlaySelectionCounts = computed(() => {
+    const counts: Record<string, number> = {}
+    for (const [areaCode, selection] of Object.entries(overlaySelections.value)) {
+      const ids = new Set<string>()
+      for (const value of (selection.flat(Infinity) as Array<string | null>)) {
+        if (value) {
+          ids.add(value)
+        }
+      }
+      counts[areaCode] = ids.size
+    }
+    return counts
+  })
 
   const overlaySelectedItemCount = computed(() => {
     let itemCount = 0
@@ -281,7 +299,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
   })
 
   const overlayConfigMap = computed(() => {
-    const configMap = {}
+    const configMap: Record<string, OverlaySelectable> = {}
     for (const configSection of overlayBaseConfig.value) {
       const configOverlays = configSection?.overlays || []
       for (const configGroup of configOverlays) {
@@ -299,7 +317,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
   })
 
   const overlayInitState = computed(() => {
-    const overlayInitDataMap = {}
+    const overlayInitDataMap: Record<string, Array<string | string[] | null>> = {}
 
     for (const configSection of overlayBaseConfig.value) {
       const configAreaCode = configSection?.area?.code || ''
@@ -356,8 +374,8 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
     overlayLayerHandle.value?.clearLayers()
     maskLayerHandle.value?.clearLayers()
 
-    const matchedChunks = new Set()
-    const imageChunks = {
+    const matchedChunks = new Set<string>()
+    const imageChunks: { overlay: ImageOverlay[], tile: ImageOverlay[] } = {
       overlay: [],
       tile: [],
     }
@@ -384,7 +402,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
               if (overlayLayerRole === 'tile') {
                 const imageData = addMapOverlay(
                   overlayLayerUrl,
-                  overlayLayerBounds,
+                  overlayLayerBounds as LatLngBoundsExpression,
                   { zIndex: 100 },
                 )
                 imageChunks.tile.push(imageData)
@@ -392,7 +410,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
               else {
                 const imageData = addMapOverlay(
                   overlayLayerUrl,
-                  overlayLayerBounds,
+                  overlayLayerBounds as LatLngBoundsExpression,
                   { zIndex: 300 },
                 )
                 imageChunks.overlay.push(imageData)
@@ -424,7 +442,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
         color: '#000',
         weight: 1,
         zIndex: 200,
-      },
+      } as PolylineOptions,
     )
     maskLayerHandle.value?.addLayer(maskLayer)
 
@@ -432,9 +450,9 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
       overlayLayerHandle.value?.addLayer(overlay)
     }
 
-    map.value?.addLayer(tileLayerHandle.value)
-    map.value?.addLayer(maskLayerHandle.value)
-    map.value?.addLayer(overlayLayerHandle.value)
+    map.value?.addLayer(tileLayerHandle.value as unknown as Layer)
+    map.value?.addLayer(maskLayerHandle.value as unknown as Layer)
+    map.value?.addLayer(overlayLayerHandle.value as unknown as Layer)
   }
 
   watch(() => overlayBaseConfig.value, overlayInit)

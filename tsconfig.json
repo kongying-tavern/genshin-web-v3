@@ -6,7 +6,7 @@
       "web-bluetooth"
     ],
     "allowJs": false,
-    "strict": false,
+    "strict": true,
     "skipLibCheck": false
   },
   "include": [

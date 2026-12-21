@@ -2,21 +2,21 @@ import { Cookies } from 'quasar'
 import { markedLayersKey } from '../shared/storageKeys'
 
 /** 本地存储与 Cookie 读写。 */
-export function setStorage(name, value) {
+export function setStorage(name: string, value: string): void {
   localStorage.setItem(name, value)
 }
 
-export function getStorage(name) {
+export function getStorage(name: string): string | null {
   return localStorage.getItem(name)
 }
 
-export function setCookies(name, value, expires) {
-  Cookies.set(name, value, {
+export function setCookies(name: string, value: string | boolean, expires: number): void {
+  Cookies.set(name, String(value), {
     expires: `${expires}s`,
   })
 }
 
-export function getCookies(name) {
+export function getCookies(name: string): string | null {
   return Cookies.get(name)
 }
 

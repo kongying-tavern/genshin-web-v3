@@ -11,7 +11,7 @@ import { date } from 'quasar'
 // 秒/毫秒阈值：秒级时间戳到 5138 年也不会达到 1e11，毫秒级均远大于它
 const numericTsThreshold = 1e11
 
-function _fromNumber(n) {
+function _fromNumber(n: unknown) {
   if (typeof n !== 'number' || !Number.isFinite(n))
     return null
   const sec = Math.abs(n) < numericTsThreshold
@@ -26,7 +26,7 @@ function _fromNumber(n) {
 // 刻意不走 Date.parse——ECMA 只规范了 ISO 子集，RFC 1123 仅是引擎间事实标准；
 // 手工换算后，结果只由输入本身决定，与引擎实现和本机设置彻底无关。
 
-const monthIndex = {
+const monthIndex: Record<string, number> = {
   Jan: 1,
   Feb: 2,
   Mar: 3,
@@ -45,7 +45,7 @@ const monthIndex = {
 const httpDateRe
   = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$/
 
-function _tryParseHttpDate(text) {
+function _tryParseHttpDate(text: string) {
   const m = httpDateRe.exec(text)
   if (!m)
     return null
@@ -62,7 +62,7 @@ function _tryParseHttpDate(text) {
 const isoTsRe
   = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:(Z)|([+-])(\d{2}):?(\d{2}))$/i
 
-function _tryParseIso(text) {
+function _tryParseIso(text: string) {
   const m = isoTsRe.exec(text)
   if (!m)
     return null
@@ -103,7 +103,7 @@ const looseFormatRes = [
   new RegExp(`^(\\d{1,2})/(\\d{1,2})/(\\d{4})${timePart}$`),
 ]
 
-function _buildLocalDate(y, mo, d, h = 0, mi = 0, s = 0) {
+function _buildLocalDate(y: number, mo: number, d: number, h = 0, mi = 0, s = 0) {
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) {
     return null
   }
@@ -113,7 +113,7 @@ function _buildLocalDate(y, mo, d, h = 0, mi = 0, s = 0) {
     : null
 }
 
-function _tryParseLoose(text) {
+function _tryParseLoose(text: string) {
   let m = looseFormatRes[0].exec(text)
   if (m) {
     return _buildLocalDate(
@@ -148,7 +148,7 @@ function _tryParseLoose(text) {
  * 任意输入 → Unix 秒级时间戳（整数）；无法识别返回 null。
  * 顺序：数字 → 固定格式（ISO/GMT，按自带时区）→ 宽松历史格式（本机时区）
  */
-function toUnixSeconds(val) {
+function toUnixSeconds(val: unknown) {
   if (val == null || val === '')
     return null
   if (val instanceof Date)
@@ -168,7 +168,7 @@ function nowUnixSeconds() {
 }
 
 /** 写入用：转纯数字秒级字符串；无法识别返回空串 */
-function toTimestampString(val) {
+function toTimestampString(val: unknown) {
   const sec = toUnixSeconds(val)
   return sec == null
     ? ''
@@ -181,7 +181,7 @@ function nowTimestampString() {
 }
 
 /** 展示用：任意输入 → 本地时间文本（唯一格式化出口） */
-function formatTimestamp(val, pattern = 'YYYY-MM-DD HH:mm:ss') {
+function formatTimestamp(val: unknown, pattern = 'YYYY-MM-DD HH:mm:ss') {
   const sec = toUnixSeconds(val)
   return sec == null
     ? '未知时间'

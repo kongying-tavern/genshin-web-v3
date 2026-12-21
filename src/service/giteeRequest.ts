@@ -17,6 +17,17 @@ import {
 } from '../shared/storageKeys'
 import { getStorage } from '../utils/storage'
 
+/** 读取本地保存的 client 索引，越界或缺失时回退到第一个。 */
+function readClientCredential(): string[] {
+  const raw = getStorage(giteeClientIdKey)
+  const index = raw == null
+    ? Number.NaN
+    : Number(raw)
+  return clientList[Number.isInteger(index) && index >= 0 && index < clientList.length
+    ? index
+    : 0] as string[]
+}
+
 // gitee请求access_token
 function getGiteeToken() {
   let params = {}
@@ -32,13 +43,13 @@ function getGiteeToken() {
     }
   }
   else {
+    const credential = readClientCredential()
     params = {
       grant_type: 'authorization_code',
       code: getStorage(giteeUserCodeKey),
-      client_id: clientList[getStorage(giteeClientIdKey)][0],
+      client_id: credential[0],
       redirect_uri: loginRedirectUrl,
-      client_secret:
-        clientList[getStorage(giteeClientIdKey)][1],
+      client_secret: credential[1],
     }
   }
   return axios({
@@ -60,6 +71,12 @@ function refreshGiteeToken() {
 }
 
 // gitee相关操作，详情请见 https://gitee.com/api/v5/swagger#/
+interface GistPayload {
+  id?: string
+  description?: string
+  files?: Record<string, { content: string }>
+}
+
 // 获取存档信息
 function getGiteeGist() {
   return axios({
@@ -73,7 +90,7 @@ function getGiteeGist() {
   })
 }
 // 新增存档信息
-function addGiteeGist(data) {
+function addGiteeGist(data: GistPayload) {
   return axios({
     method: 'post',
     url: giteeGistApiUrl,
@@ -87,7 +104,7 @@ function addGiteeGist(data) {
   })
 }
 // 编辑存档信息
-function editGiteeGist(data) {
+function editGiteeGist(data: GistPayload) {
   return axios({
     method: 'patch',
     url: `${giteeGistApiUrl}/${data.id}`,
@@ -101,7 +118,7 @@ function editGiteeGist(data) {
   })
 }
 // 删除存档
-function deleteGiteeGist(data) {
+function deleteGiteeGist(data: GistPayload) {
   return axios({
     method: 'delete',
     url: `${giteeGistApiUrl}/${data.id}`,

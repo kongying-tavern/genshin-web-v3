@@ -57,10 +57,10 @@ const {
               <div>
                 <span>{{ area?.area?.name }}</span>
                 <span
-                  v-if="overlaySelectionCounts[area?.area?.code]"
+                  v-if="overlaySelectionCounts[area?.area?.code || '']"
                   class="countBadge bg-blue-8 text-white text-bold"
                 >
-                  {{ overlaySelectionCounts[area?.area?.code] || 0 }}
+                  {{ overlaySelectionCounts[area?.area?.code || ''] || 0 }}
                 </span>
               </div>
             </template>
@@ -92,7 +92,7 @@ const {
                 @click.stop="overlayInitGroup(area?.area?.code, groupIndex)"
               />
               <q-option-group
-                v-model="overlaySelections[area?.area?.code][groupIndex]"
+                v-model="overlaySelections[area?.area?.code || ''][groupIndex]"
                 :options="group.children"
                 :type="group.multiple ? 'checkbox' : 'radio'"
                 size="sm"

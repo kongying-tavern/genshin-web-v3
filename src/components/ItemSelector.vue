@@ -140,7 +140,7 @@ const {
                       <span
                         class="item_option_progress_bar"
                         :style="{
-                          width: `${(countLayer(i) / i.count) * 100}%`,
+                          width: `${(countLayer(i) / (i.count || 1)) * 100}%`,
                         }"
                       />
                     </span>

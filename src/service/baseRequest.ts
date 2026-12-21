@@ -29,22 +29,22 @@ function defaultRequest(url: string, data: unknown, method: Method = 'post') {
     },
   })
 }
-function queryArea(data) {
+function queryArea(data: unknown) {
   return defaultRequest('/area/get/list', data)
 }
-function queryType(self, data) {
+function queryType(self: number, data: unknown) {
   return defaultRequest(`/item_type/get/list/${self}`, data)
 }
-function queryItemList(data) {
+function queryItemList(data: unknown) {
   return defaultRequest(`/item/get/list`, data)
 }
-function queryItemLayerInfoList(data) {
+function queryItemLayerInfoList(data: unknown) {
   return defaultRequest(`/marker/get/list_byinfo`, data)
 }
-function queryItemLayerById(data) {
+function queryItemLayerById(data: unknown) {
   return defaultRequest(`/marker/get/list_byid`, data)
 }
-function queryIconList(data) {
+function queryIconList(data: unknown) {
   return defaultRequest(`/icon/get/list`, data)
 }
 function clearCache() {
