@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { openURL } from 'quasar'
+import { communityUrl, downloadClientUrl, feedbackUrl } from 'src/shared/siteUrls'
 import { useExtraActions } from '../hooks/useExtraActions'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import SaveDialog from './SaveDialogs.vue'
@@ -33,19 +34,19 @@ function handleLoad(data: any) {
     <div class="extra_btn row orientation-landscape">
       <div
         class="btn feedback"
-        @click="openURL('https://yuanshen.site/docs/community.html')"
+        @click="openURL(communityUrl)"
       >
         <q-tooltip> 加入讨论组 </q-tooltip>
       </div>
       <div
         class="btn discuss"
-        @click="openURL('https://yuanshen.site/docs/feedback/#ALL')"
+        @click="openURL(feedbackUrl)"
       >
         <q-tooltip> 反馈/建议 </q-tooltip>
       </div>
       <div
         class="btn desktop-only"
-        @click="openURL('https://yuanshen.site/docs/download-client.html')"
+        @click="openURL(downloadClientUrl)"
       >
         <q-avatar
           square

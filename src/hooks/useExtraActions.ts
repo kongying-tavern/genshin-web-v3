@@ -1,6 +1,11 @@
 import type { ComputedRef, Ref } from 'vue'
 import _ from 'lodash'
 import { openURL, useQuasar } from 'quasar'
+import {
+  communityUrl,
+  downloadClientUrl,
+  feedbackUrl,
+} from 'src/shared/siteUrls'
 import { computed } from 'vue'
 
 interface ExtraActionsDeps {
@@ -29,7 +34,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
         img: `${import.meta.env.BASE_URL}imgs/icon_feedback.png`,
         id: 'discuss',
         executor: () => {
-          openURL('https://yuanshen.site/docs/community.html')
+          openURL(communityUrl)
         },
       },
       {
@@ -37,7 +42,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
         img: `${import.meta.env.BASE_URL}imgs/icon_fankui.png`,
         id: 'feedback',
         executor: () => {
-          openURL('https://yuanshen.site/docs/feedback/#ALL')
+          openURL(feedbackUrl)
         },
       },
       {
@@ -46,7 +51,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
         id: 'download-client',
         desktopOnly: true,
         executor: () => {
-          openURL('https://yuanshen.site/docs/download-client.html')
+          openURL(downloadClientUrl)
         },
       },
       {

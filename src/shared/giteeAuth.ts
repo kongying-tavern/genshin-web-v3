@@ -1,5 +1,5 @@
 /** Gitee OAuth 认证、gist 存档接口，以及配套的开发环境凭证。 */
-const siteUrl = 'https://yuanshen.site'
+import { siteUrl } from './siteUrls'
 
 export const loginRedirectUrl = `${siteUrl}/login.html`
 export const giteeAuthorizeUrl = 'https://gitee.com/oauth/authorize'

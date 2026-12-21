@@ -6,6 +6,13 @@ import _ from 'lodash'
 import { mapPluginConfig, mapTilesConfig } from 'src/shared/mapConfig'
 import { tileUrlPrefix } from 'src/shared/mapEndpoints'
 import { mapDom } from 'src/shared/mapState'
+import {
+  beianUrl,
+  changelogUrl,
+  disclaimerUrl,
+  githubUrl,
+  joinUrl,
+} from 'src/shared/siteUrls'
 import 'leaflet/dist/leaflet.css'
 
 // 初始化地图中心和地图尺寸
@@ -171,11 +178,11 @@ function createMap(settings = {}, tiles) {
     .attribution({
       prefix: `
   <footer role='contentinfo' class='footer'>
-      <a href='https://yuanshen.site/docs/disclaimer.html' target='_blank' title='空荧酒馆免责声明'>免责声明</a>
-      <a href='https://yuanshen.site/docs/join.html' target='_blank' target='_blank' title='加入我们'>招募</a>
-      <a href='https://yuanshen.site/docs/blog/changelog-web' target='_blank' rel='noopener noreferrer' title='空荧酒馆原神地图更新日志'>更新日志</a>
-      <a href='https://github.com/kongying-tavern' target='_blank' rel='noopener noreferrer' title='GitHub'>GitHub</a>
-      <a href='http://beian.miit.gov.cn' target='_blank' rel='noopener noreferrer' title='工业和信息化部域名信息备案管理系统'>蜀ICP备2020028219号-1</a>
+      <a href='${disclaimerUrl}' target='_blank' title='空荧酒馆免责声明'>免责声明</a>
+      <a href='${joinUrl}' target='_blank' title='加入我们'>招募</a>
+      <a href='${changelogUrl}' target='_blank' rel='noopener noreferrer' title='空荧酒馆原神地图更新日志'>更新日志</a>
+      <a href='${githubUrl}' target='_blank' rel='noopener noreferrer' title='GitHub'>GitHub</a>
+      <a href='${beianUrl}' target='_blank' rel='noopener noreferrer' title='工业和信息化部域名信息备案管理系统'>蜀ICP备2020028219号-1</a>
   </footer>
       `,
       position: 'bottomright',
