@@ -23,11 +23,7 @@ import { layerGroupRegister, layerMark } from './mapLayer'
 const maxMapRetry = 50
 const mapRetryInterval = 100
 
-/**
- * 解析 URL query，返回定位目标。id 优先于 x/y/z。
- * @param {object} query
- * @returns {{type:'id', value:*} | {type:'position', x:*, y:*, z:*} | null}
- */
+/** 解析 URL query，返回定位目标。id 优先于 x/y/z。 */
 export function parseUrlTarget(query) {
   if (!query)
     return null
@@ -52,14 +48,6 @@ export function parseUrlTarget(query) {
   return null
 }
 
-/**
- * 创建 URL 定位控制器。
- * @param {object} hooks
- * @param {Function} hooks.getPopupDom    返回弹窗容器 DOM，用于 bindPopup
- * @param {Function} hooks.onPopupOpen    弹窗打开时回调，签名 (e, layerGroup)
- * @param {Function} hooks.setLoading     设置页面 loading 状态，签名 (boolean)
- * @param {Function} hooks.getItemIcon    按 item 信息取图标 URL，签名 (item) => string
- */
 export interface UrlTargetHooks {
   getPopupDom?: () => HTMLElement
   onPopupOpen?: (e: unknown, layerGroup: L.LayerGroup) => void

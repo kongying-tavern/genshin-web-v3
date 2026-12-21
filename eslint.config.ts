@@ -26,8 +26,7 @@ export default antfu(
     },
   },
   {
-    // Rules that require business-logic changes are deferred to later stages.
-    // This stage only switches the toolchain, so code semantics stay untouched.
+    // Project-specific rule relaxations.
     rules: {
       'eqeqeq': 'off',
       'vue/eqeqeq': 'off',
@@ -47,8 +46,6 @@ export default antfu(
       'vue/order-in-components': 'off',
       'vue/require-explicit-emits': 'off',
       'vue/no-template-shadow': 'off',
-      'jsdoc/check-param-names': 'off',
-      'jsdoc/require-returns-description': 'off',
     },
   },
   {

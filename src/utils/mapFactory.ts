@@ -9,21 +9,11 @@ import { mapDom } from 'src/shared/mapState'
 import 'leaflet/dist/leaflet.css'
 
 // 初始化地图中心和地图尺寸
-/**
- * 获取地图插件配置
- */
 function getMapPluginConfig(areaCode = '') {
   return mapPluginConfig.value[areaCode] || {}
 }
 
-/**
- * 注册地图瓦片
- * @param {string} areaCode 地图别名 twt31：大世界 qd28：梦想群岛 yxg2：渊下宫/三界路飨祭 qd:群岛1 qd2:群岛2
- * @param {Array} mapCenter 地图中心坐标
- * @param {Array} mapSize 地图尺寸
- * @param {Array} mapTilesOffset 地图瓦片的偏移
- * @returns 地图瓦片对象
- */
+// 地图别名：twt31 大世界，qd28 梦想群岛，yxg2 渊下宫/三界路飨祭，qd 群岛1，qd2 群岛2
 function createMapLayer(
   areaIdx,
   mapCenter,

@@ -7,13 +7,7 @@ import '../vendor/leaflet_markercluster/leaflet.markercluster-src.js'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import '../vendor/leaflet_markercluster/MarkerCluster.Default.css'
 import 'leaflet.featuregroup.subgroup'
-/**
- * 生成点位背景
- * @param {object} url 点点位图标地址
- * @param {string} type 点位背景的类型 off：默认；on：选中态；none：无背景
- * @param {string} extra 额外字段
- * @returns {object} icon对象
- */
+// type 取值：off 默认，on 选中态，none 无背景
 type IconOptions = L.DivIconOptions & Record<string, unknown>
 
 function createIconOptions(
@@ -236,12 +230,6 @@ function createIconOptions(
     }
   }
 }
-/**
- * 生成点位
- * @param {Array} data  要生成点位的点位数据数组
- * @param {string} iconUrl 点位图标链接
- * @returns {object} marker对象
- */
 interface MarkerData {
   id: number | string
   position: string
@@ -262,12 +250,6 @@ function layerRegister(data: MarkerData, iconUrl: string, type = 'off') {
   })
   return marker
 }
-/**
- * 生成点位组
- * @param {Array} data  要生成点位的点位数据数组
- * @param {string} iconUrl 点位图标链接
- * @returns {object} layerGroup对象
- */
 function layerGroupRegister(gather = true, data: MarkerData[] = [], iconUrl = '') {
   const layerGroup = L.markerClusterGroup({
     iconUrl,
@@ -283,12 +265,6 @@ function layerGroupRegister(gather = true, data: MarkerData[] = [], iconUrl = ''
 function layerGroupRegisterPrototype() {
   return L.layerGroup()
 }
-/**
- * 生成点位子组
- * @param {Array} data  要生成点位的点位数据数组
- * @param {string} iconUrl 点位图标链接
- * @returns {object} subGroup对象
- */
 function subGroupRegister(parentGroup: L.LayerGroup, data: MarkerData[] = [], iconUrl: string) {
   const markers = []
   for (const i of data) {
@@ -297,11 +273,6 @@ function subGroupRegister(parentGroup: L.LayerGroup, data: MarkerData[] = [], ic
   const subGroup = L.featureGroup.subGroup(parentGroup, markers)
   return subGroup
 }
-/**
- * 标记/取消标记点位
- * @param {Array} layer  要标记/取消标记的点位
- * @returns {object} 标记/取消标记后的点位
- */
 type TypedMarker = L.Marker & {
   options: L.MarkerOptions & {
     icon: L.DivIcon & { options: IconOptions }
