@@ -1,8 +1,9 @@
 import axios from 'axios'
+import { apiBase } from 'src/shared/buildEnv'
 import { createNotify } from '../utils/notify'
 
 const api = axios.create({
-  baseURL: `${process.env.VITE_API_BASE}/api`,
+  baseURL: `${apiBase}/api`,
 })
 
 api.interceptors.response.use(

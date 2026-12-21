@@ -1,5 +1,6 @@
 import { useQuasar } from 'quasar'
 import { getGiteeToken, refreshGiteeToken } from 'src/service/giteeRequest'
+import { isDev } from 'src/shared/buildEnv'
 import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useMapStore } from 'src/stores/mapStore'
@@ -83,12 +84,12 @@ export function useGiteeAuth() {
         persistent: true,
       })
       .onOk(() => {
-        if (process.env.DEV) {
+        if (isDev) {
           window.location.href
             = `${giteeAuthorizeUrl}?client_id=${devClientId}&redirect_uri=${devRedirectUrl}&response_type=code`
         }
         else {
-          const randomNum = Math.floor(Math.random() * 200)
+          const randomNum = Math.floor(Math.random() * clientList.length)
           const clientId = clientList[randomNum][0]
           localStorage.setItem(giteeClientIdKey, String(randomNum))
           window.location.href = `${giteeAuthorizeUrl}?client_id=${clientId}&redirect_uri=${loginRedirectUrl}&response_type=code`

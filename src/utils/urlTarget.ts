@@ -16,8 +16,8 @@ import {
 } from 'src/service/baseRequest'
 import { defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
-import { markedLayersKey } from '../shared/storageKeys'
 import { layerGroupRegister, layerMark } from './mapLayer'
+import { getMarkedLayers } from './storage'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -130,8 +130,7 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
               }
             },
           })
-          const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
-          if (arr.includes(marker.options.data.id)) {
+          if (getMarkedLayers().includes(marker.options.data.id)) {
             layerMark(marker as never)
           }
         })

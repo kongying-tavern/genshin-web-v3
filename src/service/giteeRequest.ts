@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { isDev } from 'src/shared/buildEnv'
 import {
   devClientId,
   devClientSecret,
@@ -19,7 +20,7 @@ import { getStorage } from '../utils/storage'
 // gitee请求access_token
 function getGiteeToken() {
   let params = {}
-  if (process.env.DEV) {
+  if (isDev) {
     params = {
       grant_type: 'authorization_code',
       code: getStorage(giteeUserCodeKey),
@@ -34,10 +35,10 @@ function getGiteeToken() {
     params = {
       grant_type: 'authorization_code',
       code: getStorage(giteeUserCodeKey),
-      client_id: clientList[localStorage.getItem(giteeClientIdKey)][0],
+      client_id: clientList[getStorage(giteeClientIdKey)][0],
       redirect_uri: loginRedirectUrl,
       client_secret:
-        clientList[localStorage.getItem(giteeClientIdKey)][1],
+        clientList[getStorage(giteeClientIdKey)][1],
     }
   }
   return axios({

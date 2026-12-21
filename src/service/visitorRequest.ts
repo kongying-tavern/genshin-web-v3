@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { Cookies } from 'quasar'
-import { isToyBuild } from 'src/shared/buildEnv'
+import { apiBase, isToyBuild } from 'src/shared/buildEnv'
 import { tokenExpireKey, userTokenKey } from '../shared/storageKeys'
 import { createNotify } from '../utils/notify'
 
@@ -36,7 +36,7 @@ function getUserToken() {
 function questRequest() {
   return axios({
     method: 'post',
-    url: `${process.env.VITE_API_BASE}/oauth/token`,
+    url: `${apiBase}/oauth/token`,
     params: {
       refresh_token: 'all',
       grant_type: 'client_credentials',
