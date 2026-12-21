@@ -333,11 +333,6 @@ export function useMapLayer(options: {
     markCount()
   }
 
-  // 切换地图的加载状态
-  function toggleLoading() {
-    loading.value = !loading.value
-  }
-
   // 切换点位的显隐状态
   function opacitySwitch() {
     opacityState.value = !opacityState.value
@@ -418,7 +413,6 @@ export function useMapLayer(options: {
     teleportLayerInit,
     teleportSwitch,
     loadSaveData,
-    toggleLoading,
     opacitySwitch,
     undergroundOpacitySwitch,
     initChestGroup,

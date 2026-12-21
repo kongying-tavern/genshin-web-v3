@@ -26,12 +26,10 @@ export function useItemFilter(emit: {
   const iconList = ref<Record<string, any>[]>([])
   const iconListMap = ref(new Map<string | number, string>())
   const selectorType = ref(false)
-  const selectedType = ref(0)
   const typeList = ref<Record<string, any>[]>([])
   const typeListMap = ref(new Map<string, Record<string, any>>())
   const chestType = ref(10)
   const itemLoading = ref(false)
-  const itemListMap = ref(new Map())
   const itemList = ref<Record<string | number, ItemRecord[]>>({})
   const teleportList = ref<ItemRecord[]>([])
 
@@ -88,11 +86,6 @@ export function useItemFilter(emit: {
     if (entry) {
       entry.fold = !fold
     }
-  }
-
-  // 改变宝箱状态
-  function changeChestType() {
-    getItemList(areaStore.selectedChildArea.id)
   }
 
   // 查询类型下属的物品列表
@@ -244,25 +237,16 @@ export function useItemFilter(emit: {
 
   return {
     selectedItemList,
-    iconList,
-    iconListMap,
     selectorType,
-    selectedType,
     typeList,
-    typeListMap,
     chestType,
     itemLoading,
-    itemListMap,
     itemList,
-    teleportList,
     getItemFold,
     switchItemFold,
-    changeChestType,
-    getItemList,
     getItemIcon,
     insertSelectedItem,
     closeAll,
-    cacheIconList,
     handleItemIconError,
     checkItemLength,
     countLayer,

@@ -39,7 +39,6 @@ const {
   popupCallback,
   teleportSwitch,
   loadSaveData,
-  toggleLoading,
   opacitySwitch,
   undergroundOpacitySwitch,
 } = mapLayer
@@ -116,7 +115,7 @@ useMapBootstrap({
       </div>
     </div>
     <!-- 左上侧各种开关 -->
-    <ExtraBtn @load="loadSaveData" @loading="toggleLoading" />
+    <ExtraBtn @load="loadSaveData" />
     <div class="area_components">
       <LevelSwitch :area="areaStore.selectedChildArea || {}" />
     </div>
