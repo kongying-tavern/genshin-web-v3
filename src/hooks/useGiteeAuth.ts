@@ -4,7 +4,7 @@ import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useMapStore } from 'src/stores/mapStore'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey } from '../shared/storageKeys'
 
@@ -16,7 +16,7 @@ export function useGiteeAuth() {
   const mapStore = useMapStore()
 
   const saveWindow = ref(false)
-  const saveMarked = ref(false)
+  const saveMarked = computed(() => mapStore.changeMark)
 
   const isLogged = computed(() => getStorage(giteeUserCodeKey) != undefined)
 
@@ -103,10 +103,6 @@ export function useGiteeAuth() {
       window.location.reload()
     }
   }
-
-  watch(() => mapStore.changeMark, (val) => {
-    saveMarked.value = val
-  })
 
   return {
     isLogged,

@@ -1,5 +1,5 @@
 import { useQuasar } from 'quasar'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   addGiteeGist,
   deleteGiteeGist,
@@ -55,7 +55,7 @@ export function useSaveData(emit: {
     },
   ]
   const loading = ref(false)
-  const saveMarked = ref(false)
+  const saveMarked = computed(() => mapStore.changeMark)
   const saveCompareWindow = ref(false)
   const localSave = ref<{ data: any, ts: any }>({ data: null, ts: null })
   const cloudSave = ref<{ data: any, ts: any }>({ data: null, ts: null })
@@ -264,10 +264,6 @@ export function useSaveData(emit: {
       })
     }
   }
-
-  watch(() => mapStore.changeMark, (val) => {
-    saveMarked.value = val
-  })
 
   onMounted(() => {
     saveId.value = localStorage.getItem(saveIdKey)
