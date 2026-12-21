@@ -1,8 +1,6 @@
 import type { ChangeItem } from 'src/types'
 import type { TypedMarker } from 'src/utils/mapLayer'
-import type { Ref } from 'vue'
 import type { SavePayload } from './mapCommands'
-import type { useMapPopup } from './useMapPopup'
 import * as L from 'leaflet'
 import {
   queryItemLayerById,
@@ -12,6 +10,7 @@ import { clusterIconUrl, defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { usePopupStore } from 'src/stores/popupStore'
 import {
   layerGroupRegister,
   layerMark,
@@ -27,13 +26,10 @@ import { ref } from 'vue'
 import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
 /** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */
-export function useMapLayer(options: {
-  popup: ReturnType<typeof useMapPopup>
-  windowRef: Ref<HTMLElement | null>
-}) {
-  const { popup, windowRef } = options
+export function useMapLayer() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
+  const popupStore = usePopupStore()
 
   const loading = ref(false)
   const teleportState = ref(false)
@@ -75,12 +71,12 @@ export function useMapLayer(options: {
           // 为每个点位绑定点击时弹出弹窗函数
           layerGroup.eachLayer((layer) => {
             const marker = layer as TypedMarker
-            marker.bindPopup(windowRef.value as HTMLElement, {
+            marker.bindPopup(popupStore.windowDom as HTMLElement, {
               offset: L.point(0, -35),
             })
             marker.on({
               popupopen: (e) => {
-                popup.openPopup(e, layerGroup)
+                popupStore.openPopup(e, layerGroup)
               },
             })
             // 检测点位是否已被标记，若标记则为该点位着色
@@ -223,12 +219,12 @@ export function useMapLayer(options: {
         }
         layerGroup.eachLayer((layer) => {
           const marker = layer as TypedMarker
-          marker.bindPopup(windowRef.value as HTMLElement, {
+          marker.bindPopup(popupStore.windowDom as HTMLElement, {
             offset: L.point(0, 7),
           })
           marker.on({
             popupopen: (e) => {
-              popup.openPopup(e, layerGroup)
+              popupStore.openPopup(e, layerGroup)
             },
           })
         })

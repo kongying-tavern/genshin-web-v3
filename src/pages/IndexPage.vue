@@ -2,7 +2,9 @@
 <script setup lang="ts">
 import { isOfficialClient } from 'src/shared/buildEnv'
 import { mapDom } from 'src/shared/mapState'
-import { defineAsyncComponent, provide, ref } from 'vue'
+import { useAreaStore } from 'src/stores/areaStore'
+import { usePopupStore } from 'src/stores/popupStore'
+import { defineAsyncComponent, provide, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ExtraBtn from '../components/ExtraBtn.vue'
 import ItemSelector from '../components/ItemSelector.vue'
@@ -12,8 +14,6 @@ import { areaMountKey } from '../hooks/areaMount'
 import { mapCommandsKey } from '../hooks/mapCommands'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useMapLayer } from '../hooks/useMapLayer'
-import { useMapPopup } from '../hooks/useMapPopup'
-import { useAreaStore } from '../stores/areaStore'
 
 const AreaSelector = defineAsyncComponent(
   () => import('../components/AreaSelector.vue'),
@@ -21,16 +21,16 @@ const AreaSelector = defineAsyncComponent(
 
 const route = useRoute()
 const areaStore = useAreaStore()
-const windowRef = ref<HTMLElement | null>(null)
+const popupStore = usePopupStore()
 const areaMountRef = ref<HTMLElement | null>(null)
+const popupWindowRef = useTemplateRef<HTMLElement>('popupWindowDom')
 
-const popup = useMapPopup()
-const {
-  popupWindowShow,
-  handleLayer,
-  closePopup,
-} = popup
-const mapLayer = useMapLayer({ popup, windowRef })
+// 弹窗 DOM 由页面持有，同步给 popupStore 供 Leaflet 绑定与各 hook 复用
+watch(popupWindowRef, (el) => {
+  popupStore.windowDom = el
+}, { immediate: true })
+
+const mapLayer = useMapLayer()
 const {
   loading,
   teleportState,
@@ -51,8 +51,6 @@ provide(areaMountKey, areaMountRef)
 
 useMapBootstrap({
   mapLayer,
-  popup,
-  windowRef,
   route,
 })
 </script>
@@ -75,11 +73,11 @@ useMapBootstrap({
     <!-- 物品筛选器 -->
     <ItemSelector @refresh="refreshLayerGroup" />
     <!-- 地图上点位的弹窗 -->
-    <div v-show="popupWindowShow" id="popup_window" ref="windowRef">
+    <div v-show="popupStore.windowShow" id="popup_window" ref="popupWindowDom">
       <PopupWindow
-        v-if="handleLayer"
-        :layer="handleLayer"
-        @close="closePopup"
+        v-if="popupStore.handleLayer"
+        :layer="popupStore.handleLayer"
+        @close="popupStore.closePopup"
       />
     </div>
     <!-- 左下侧各种开关 -->

@@ -1,5 +1,5 @@
 import type { LayerGroup, Map as LeafletMap } from 'leaflet'
-import type { ChangeItem, PluginConfig, PopupLayerEvent } from 'src/types'
+import type { ChangeItem, PluginConfig } from 'src/types'
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
@@ -27,26 +27,18 @@ interface MapLayer {
   getChestGroup: () => LayerGroup
 }
 
-interface Popup {
-  openPopup: (e: PopupLayerEvent, layerGroup: LayerGroup) => void
-}
-
 /** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
 export function useMapBootstrap(options: {
   mapLayer: MapLayer
-  popup: Popup
-  windowRef: Ref<HTMLElement | null>
   route: RouteLocationNormalizedLoaded
 }) {
-  const { mapLayer, popup, windowRef, route } = options
+  const { mapLayer, route } = options
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const configStore = useConfigStore()
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
   const urlTarget = useUrlTarget({
-    popupDomRef: windowRef,
-    openPopup: popup.openPopup,
     loading: mapLayer.loading,
   })
 

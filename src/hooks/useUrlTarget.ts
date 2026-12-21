@@ -16,6 +16,7 @@ import {
 } from 'src/service/baseRequest'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useMapStore } from 'src/stores/mapStore'
+import { usePopupStore } from 'src/stores/popupStore'
 import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
 import { getMarkedLayers } from 'src/utils/storage'
 
@@ -49,10 +50,6 @@ export function parseUrlTarget(query: TargetQuery | null | undefined) {
 }
 
 interface UrlTargetDeps {
-  /** 弹窗 DOM 容器，绑定到点位弹窗 */
-  popupDomRef: Ref<HTMLElement | null>
-  /** 弹窗打开处理器 */
-  openPopup: (e: PopupLayerEvent, layerGroup: L.LayerGroup) => void
   /** 加载状态，定位期间由本 hook 驱动 */
   loading: Ref<boolean>
 }
@@ -68,6 +65,7 @@ interface MarkerInfo {
 /** URL 参数定位：解析 query、加载目标图层、定位并打开弹窗。 */
 export function useUrlTarget(deps: UrlTargetDeps) {
   const mapStore = useMapStore()
+  const popupStore = usePopupStore()
   let pendingQuery: TargetQuery | null = null
   let applied = false
   let retry = 0
@@ -129,7 +127,7 @@ export function useUrlTarget(deps: UrlTargetDeps) {
 
         layerGroup.eachLayer((layer) => {
           const marker = layer as unknown as ClusterMarker
-          const popupDom = deps.popupDomRef.value
+          const popupDom = popupStore.windowDom
           if (popupDom) {
             marker.bindPopup(popupDom, {
               offset: L.point(0, -35),
@@ -137,7 +135,7 @@ export function useUrlTarget(deps: UrlTargetDeps) {
           }
           marker.on({
             popupopen: (e) => {
-              deps.openPopup(e as PopupLayerEvent, layerGroup)
+              popupStore.openPopup(e as PopupLayerEvent, layerGroup)
             },
           })
           const markerId = marker.options.data?.id
