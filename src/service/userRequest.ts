@@ -163,6 +163,7 @@ function deleteGiteeGist(data) {
     },
   })
 }
+
 export {
   addGiteeGist,
   deleteGiteeGist,

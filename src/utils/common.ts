@@ -60,6 +60,7 @@ function checkGiteeTokens() {
     }
   }
 }
+
 export {
   checkGiteeTokens,
   createNotify,

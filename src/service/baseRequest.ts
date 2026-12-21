@@ -92,6 +92,7 @@ function queryIconList(data) {
 function clearCache() {
   return defaultRequest(`/cache/item`, undefined, 'delete')
 }
+
 export {
   clearCache,
   queryArea,

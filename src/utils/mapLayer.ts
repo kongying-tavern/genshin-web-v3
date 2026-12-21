@@ -326,6 +326,7 @@ function layerMark(layer: TypedMarker, markType?: string): TypedMarker {
   layer = layer.setIcon(icon) as TypedMarker
   return layer
 }
+
 export {
   createIconOptions,
   layerGroupRegister,

@@ -73,6 +73,17 @@ export default antfu(
     },
   },
   {
+    // Blue between declaration blocks and trailing exports for readability.
+    files: ['src/**/*.ts'],
+    rules: {
+      'padding-line-between-statements': [
+        'error',
+        { blankLine: 'always', prev: '*', next: 'export' },
+        { blankLine: 'any', prev: 'export', next: 'export' },
+      ],
+    },
+  },
+  {
     // Vue single-file components use PascalCase filenames to match component names.
     files: ['src/**/*.vue'],
     rules: {
