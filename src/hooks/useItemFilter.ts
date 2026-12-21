@@ -1,15 +1,16 @@
 import type { ItemRecord } from 'src/types'
 import axios from 'axios'
 import _ from 'lodash'
-import { clearLayers, mapSelectedItems } from 'src/map/mapState'
 import {
   queryIconList,
   queryItemList,
   queryType,
 } from 'src/service/baseRequest'
+import { mapSelectedItems } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { showNonOfficialMsg } from 'src/utils/clientEnv'
+import { clearLayers } from 'src/utils/mapRenderer'
 import { onMounted, ref, watch } from 'vue'
 
 /** 物品筛选：分类与图标加载、勾选、计数与已选管理。 */

@@ -3,8 +3,8 @@
 // 地图初始化
 import * as L from 'leaflet'
 import _ from 'lodash'
-import { mapPluginConfig, mapTilesConfig } from './config'
-import { mapDom } from './mapState'
+import { mapPluginConfig, mapTilesConfig } from 'src/shared/mapConfig'
+import { mapDom } from 'src/shared/mapState'
 import 'leaflet/dist/leaflet.css'
 
 // 初始化地图中心和地图尺寸

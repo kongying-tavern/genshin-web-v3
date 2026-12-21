@@ -1,6 +1,6 @@
 <!-- 地图主页 -->
 <script setup lang="ts">
-import { mapDom } from 'src/map/mapState'
+import { mapDom } from 'src/shared/mapState'
 import { defineAsyncComponent, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ExtraBtn from '../components/ExtraBtn.vue'

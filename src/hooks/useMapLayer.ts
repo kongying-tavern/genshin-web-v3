@@ -3,18 +3,18 @@ import type { useMapPopup } from './useMapPopup'
 import * as L from 'leaflet'
 import { isMarkedLayer } from 'src/api/marked'
 import {
+  queryItemLayerById,
+  queryItemLayerInfoList,
+} from 'src/service/baseRequest'
+import { map, mapLayerMap } from 'src/shared/mapState'
+import { useAreaStore } from 'src/stores/areaStore'
+import { useMapStore } from 'src/stores/mapStore'
+import {
   layerGroupRegister,
   layerMark,
   layerRegister,
   subGroupRegister,
-} from 'src/map/layer'
-import { map, mapLayerMap } from 'src/map/mapState'
-import {
-  queryItemLayerById,
-  queryItemLayerInfoList,
-} from 'src/service/baseRequest'
-import { useAreaStore } from 'src/stores/areaStore'
-import { useMapStore } from 'src/stores/mapStore'
+} from 'src/utils/mapLayer'
 import { ref } from 'vue'
 
 /** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */

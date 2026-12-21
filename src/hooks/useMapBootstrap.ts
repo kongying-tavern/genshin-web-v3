@@ -1,12 +1,14 @@
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
-import { mapLoadConfig, mapPluginConfig } from 'src/map/config'
-import { drawMap, map } from 'src/map/mapState'
-import { createUrlTargetController } from 'src/map/urlTarget'
 import { isVisitorExpired, questRequest, setUserData } from 'src/service/userRequest'
+import { mapPluginConfig } from 'src/shared/mapConfig'
+import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { setStorage } from 'src/utils/common'
+import { mapLoadConfig } from 'src/utils/mapConfigLoader'
+import { drawMap } from 'src/utils/mapRenderer'
+import { createUrlTargetController } from 'src/utils/urlTarget'
 import { onMounted, watch } from 'vue'
 
 interface MapLayer {

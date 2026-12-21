@@ -2,7 +2,7 @@ import type { AreaItem } from 'src/types'
 import _ from 'lodash'
 import { defineStore } from 'pinia'
 import { easterEggMode } from 'src/hooks/useEasterEgg'
-import { mapWebConfig } from 'src/map/config'
+import { mapWebConfig } from 'src/shared/mapConfig'
 
 interface AreaState {
   areaList: AreaItem[]

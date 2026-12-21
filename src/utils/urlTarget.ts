@@ -10,12 +10,12 @@
 
 import type { ClusterMarker } from 'src/types/leafletPlugins'
 import * as L from 'leaflet'
-import { layerGroupRegister, layerMark } from 'src/map/layer'
-import { map, mapLayerMap } from 'src/map/mapState'
 import {
   queryItemLayerById,
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
+import { map, mapLayerMap } from 'src/shared/mapState'
+import { layerGroupRegister, layerMark } from './mapLayer'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50

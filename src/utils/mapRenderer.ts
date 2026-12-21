@@ -1,20 +1,14 @@
-import type { ItemRecord, MapOptions } from 'src/types'
-import { ref } from 'vue'
-import { createMap, createMapTiles } from './map'
+import {
+  map,
+  mapBounds,
+  mapLayerMap,
+  mapOptions,
+  mapSelectedItems,
+  mapTiles,
+} from 'src/shared/mapState'
+import { createMap, createMapTiles } from './mapFactory'
 
-export const map = ref(null)
-
-export const mapDom = ref(null)
-
-export const mapTiles = ref(null)
-
-export const mapOptions = ref<MapOptions>({})
-
-export const mapBounds = ref([
-  [0, 0],
-  [0, 0],
-])
-
+/** 按地区绘制/重绘地图，返回是否需要重建图层。 */
 export function drawMap(areaCode = '提瓦特-base0') {
   const mapConfig = createMapTiles(areaCode)
   // 配置尚未加载完成时 createMapTiles 返回 undefined，此时不能继续解引用，
@@ -59,22 +53,19 @@ export function drawMap(areaCode = '提瓦特-base0') {
   return { redrawMap }
 }
 
+/** 销毁当前地图实例。 */
 export function removeMap() {
   map.value?.remove()
 }
 
-/** 图层映射 */
-export const mapLayerMap = ref(new Map())
-
+/** 移除所有已挂载的图层。 */
 export function clearLayers() {
   for (const i of mapLayerMap.value?.values()) {
     map.value?.removeLayer(i)
   }
 }
 
-/** 已选择的物品 */
-export const mapSelectedItems = ref<ItemRecord[]>([])
-
+/** 清空已选择的物品。 */
 export function clearSelectedItems() {
   mapSelectedItems.value = []
 }
