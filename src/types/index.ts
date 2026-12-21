@@ -42,6 +42,13 @@ export interface ItemRecord {
   [key: string]: any
 }
 
+/** 物品图标条目（来自 /icon 接口） */
+export interface IconRecord {
+  id: number
+  url: string
+  [key: string]: any
+}
+
 /** 已选项变更标记，供 IndexPage 侦听后同步图层 */
 export interface ChangeItem {
   item: ItemRecord

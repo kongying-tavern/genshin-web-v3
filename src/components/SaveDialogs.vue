@@ -4,7 +4,7 @@ import { formatTimestamp } from 'src/utils/time'
 import { useSaveData } from '../hooks/useSaveData'
 
 const emit = defineEmits<{
-  load: [value: any]
+  loaded: []
   logout: []
 }>()
 

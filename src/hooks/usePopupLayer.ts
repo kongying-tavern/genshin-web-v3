@@ -7,7 +7,6 @@ import { ref, watch } from 'vue'
 export function usePopupLayer(
   layer: () => PopupLayerEvent,
   emit: {
-    (event: 'callback', value: [PopupLayerEvent, boolean]): void
     (event: 'close'): void
   },
 ) {
@@ -27,10 +26,13 @@ export function usePopupLayer(
 
   function markLayer() {
     marked.value = !marked.value
-    emit('callback', [
-      layer(),
-      marked.value,
-    ])
+    const target = layer().target
+    mapStore.markerToggled = {
+      leafletId: (target as any)._leaflet_id,
+      layerId: target.options.data.id,
+      marked: marked.value,
+      itemList: target.options.data.itemList || [],
+    }
     mapStore.changeMark = true
   }
 

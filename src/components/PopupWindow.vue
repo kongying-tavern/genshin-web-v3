@@ -9,7 +9,6 @@ import { usePopupLayer } from '../hooks/usePopupLayer'
 
 const props = defineProps<{ layer: PopupLayerEvent }>()
 const emit = defineEmits<{
-  callback: [value: [PopupLayerEvent, boolean]]
   close: []
 }>()
 

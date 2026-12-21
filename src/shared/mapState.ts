@@ -1,4 +1,4 @@
-import type { ItemRecord, MapOptions } from 'src/types'
+import type { MapOptions } from 'src/types'
 import { ref } from 'vue'
 
 /** 地图实例 */
@@ -21,6 +21,3 @@ export const mapBounds = ref([
 
 /** 图层映射 */
 export const mapLayerMap = ref(new Map())
-
-/** 已选择的物品 */
-export const mapSelectedItems = ref<ItemRecord[]>([])

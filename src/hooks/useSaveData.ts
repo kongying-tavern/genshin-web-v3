@@ -13,7 +13,7 @@ import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time
 
 /** 云端存档的查询、保存、冲突解决与读删除。 */
 export function useSaveData(emit: {
-  (event: 'load', value: any): void
+  (event: 'loaded'): void
 }) {
   const $q = useQuasar()
   const mapStore = useMapStore()
@@ -202,7 +202,7 @@ export function useSaveData(emit: {
       })
   }
 
-  // 读档：写保存锚点并交由父组件把云端数据覆盖到本地
+  // 读档：写保存锚点并把云端数据交给图层层应用到本地
   async function loadSave(data: any, skipConfirm = false) {
     if (!skipConfirm && saveMarked.value) {
       if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
@@ -214,7 +214,8 @@ export function useSaveData(emit: {
     localStorage.setItem(saveIdKey, data.data.id)
     const cloudData = res.data.find((item: any) => item.id == data.data.id)
     localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
-    emit('load', cloudData)
+    mapStore.pendingSave = cloudData
+    emit('loaded')
     createNotify('读取成功')
     loading.value = false
   }

@@ -16,7 +16,7 @@ import {
   subGroupRegister,
 } from 'src/utils/mapLayer'
 import { isMarkedLayer } from 'src/utils/storage'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
 /** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */
@@ -29,7 +29,6 @@ export function useMapLayer(options: {
   const areaStore = useAreaStore()
 
   const loading = ref(false)
-  const iconList = ref<any[]>([])
   const teleportState = ref(false)
   const opacityState = ref(true)
   const undergroundOpacity = ref(false)
@@ -40,13 +39,8 @@ export function useMapLayer(options: {
   const teleportMap = new Map<string, any>()
   let chestGroup: any
 
-  // 接收物品选择器回传的图标列表
-  function setIconList(value: any[]) {
-    iconList.value = value
-  }
-
   function getItemIcon(value: any) {
-    const icon = iconList.value.find(item => item.id == value.iconId)
+    const icon = mapStore.iconList.find(item => item.id == value.iconId)
     if (icon != undefined) {
       return icon.url
     }
@@ -168,50 +162,38 @@ export function useMapLayer(options: {
     }
   }
 
-  // 弹窗的标记功能
-  function popupCallback(data: any[]) {
-    const markLayer = popup.handleLayerGroup.value.getLayer(
-      data[0].target._leaflet_id,
-    )
+  // 标记图层的着色、计数、存储与聚合点更新
+  function applyMarkerToggle(toggle: NonNullable<typeof mapStore.markerToggled>) {
+    const markLayer = popup.handleLayerGroup.value.getLayer(toggle.leafletId)
     layerMark(markLayer)
-    const layerId = data[0].target.options.data.id
     const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
-    const index = arr.findIndex((item: unknown) => item == layerId)
+    const index = arr.findIndex((item: unknown) => item == toggle.layerId)
     if (index == -1) {
-      arr.push(layerId)
-      localStorage.setItem(markedLayersKey, JSON.stringify(arr))
+      arr.push(toggle.layerId)
     }
     else {
       arr.splice(index, 1)
-      localStorage.setItem(markedLayersKey, JSON.stringify(arr))
     }
-    // 物品选择器的计数
-    if (data[1]) {
-      for (const i of data[0].target.options.data.itemList) {
-        if (mapStore.layerCount.get(i.itemId)) {
-          mapStore.layerCount.set(
-            i.itemId,
-            mapStore.layerCount.get(i.itemId)! + i.count,
-          )
-        }
-        else {
-          mapStore.layerCount.set(i.itemId, i.count)
-        }
-      }
+    localStorage.setItem(markedLayersKey, JSON.stringify(arr))
+
+    for (const i of toggle.itemList) {
+      const current = mapStore.layerCount.get(i.itemId) || 0
+      mapStore.layerCount.set(
+        i.itemId,
+        toggle.marked
+          ? current + i.count
+          : current - i.count,
+      )
     }
-    else {
-      for (const i of data[0].target.options.data.itemList) {
-        mapStore.layerCount.set(
-          i.itemId,
-          mapStore.layerCount.get(i.itemId)! - i.count,
-        )
-      }
-    }
-    const count = JSON.stringify([...mapStore.layerCount])
-    localStorage.setItem(markedCountKey, count)
-    // 使用标记功能后，更新此节点的父级聚合点 cluster 信息
-    updateClusterByMarker(data[0].target)
+    localStorage.setItem(markedCountKey, JSON.stringify([...mapStore.layerCount]))
+    updateClusterByMarker(markLayer)
   }
+
+  watch(() => mapStore.markerToggled, (toggle) => {
+    if (toggle) {
+      applyMarkerToggle(toggle)
+    }
+  })
 
   // 更新父级聚合点 cluster 信息
   function updateClusterByMarker(marker: any) {
@@ -311,8 +293,8 @@ export function useMapLayer(options: {
     }
   }
 
-  // 读取存档数据
-  function loadSaveData(data: any) {
+  // 应用读档数据：合并标记点位、刷新图层与计数
+  function applySaveData(data: any) {
     localStorage.setItem(markedLayersKey, JSON.stringify([]))
     const localData = new Set(
       JSON.parse(localStorage.getItem(markedLayersKey) || '[]'),
@@ -332,6 +314,12 @@ export function useMapLayer(options: {
     mapStore.layerCount = new Map()
     markCount()
   }
+
+  watch(() => mapStore.pendingSave, (data) => {
+    if (data) {
+      applySaveData(data)
+    }
+  })
 
   // 切换点位的显隐状态
   function opacitySwitch() {
@@ -402,15 +390,12 @@ export function useMapLayer(options: {
     opacityState,
     undergroundOpacity,
     undergroundShow,
-    setIconList,
     getItemIcon,
     switchLayerGroup,
     refreshLayerGroup,
     markCount,
-    popupCallback,
     teleportLayerInit,
     teleportSwitch,
-    loadSaveData,
     opacitySwitch,
     undergroundOpacitySwitch,
     initChestGroup,

@@ -3,9 +3,9 @@ import {
   mapBounds,
   mapLayerMap,
   mapOptions,
-  mapSelectedItems,
   mapTiles,
 } from 'src/shared/mapState'
+import { useMapStore } from 'src/stores/mapStore'
 import { createMap, createMapTiles } from './mapFactory'
 
 /** 按地区绘制/重绘地图，返回是否需要重建图层。 */
@@ -67,5 +67,5 @@ export function clearLayers() {
 
 /** 清空已选择的物品。 */
 export function clearSelectedItems() {
-  mapSelectedItems.value = []
+  useMapStore().selectedItemList = []
 }

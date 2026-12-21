@@ -34,11 +34,8 @@ const {
   opacityState,
   undergroundOpacity,
   undergroundShow,
-  setIconList,
   refreshLayerGroup,
-  popupCallback,
   teleportSwitch,
-  loadSaveData,
   opacitySwitch,
   undergroundOpacitySwitch,
 } = mapLayer
@@ -67,15 +64,11 @@ useMapBootstrap({
     <!-- 地区选择器 -->
     <AreaSelector />
     <!-- 物品筛选器 -->
-    <ItemSelector
-      @callback="setIconList"
-      @refresh="refreshLayerGroup"
-    />
+    <ItemSelector @refresh="refreshLayerGroup" />
     <!-- 地图上点位的弹窗 -->
     <div v-show="popupWindowShow" id="popup_window" ref="windowRef">
       <PopupWindow
         :layer="handleLayer"
-        @callback="popupCallback"
         @close="closePopup"
       />
     </div>
@@ -114,8 +107,8 @@ useMapBootstrap({
         </div>
       </div>
     </div>
-    <!-- 左上侧各种开关 -->
-    <ExtraBtn @load="loadSaveData" />
+    <!-- 左上侧存档入口 -->
+    <ExtraBtn />
     <div class="area_components">
       <LevelSwitch :area="areaStore.selectedChildArea || {}" />
     </div>

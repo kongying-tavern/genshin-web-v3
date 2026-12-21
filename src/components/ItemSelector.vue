@@ -4,7 +4,6 @@ import { useAreaStore } from 'src/stores/areaStore'
 import { useItemFilter } from '../hooks/useItemFilter'
 
 const emit = defineEmits<{
-  callback: [value: unknown[]]
   refresh: []
 }>()
 

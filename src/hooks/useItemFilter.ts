@@ -7,23 +7,20 @@ import {
   queryType,
 } from 'src/service/baseRequest'
 import { defaultIconUrl } from 'src/shared/imageUrls'
-import { mapSelectedItems } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { showNonOfficialMsg } from 'src/utils/clientNotice'
 import { clearLayers } from 'src/utils/mapRenderer'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 /** 物品筛选：分类与图标加载、勾选、计数与已选管理。 */
 export function useItemFilter(emit: {
-  (event: 'callback', value: unknown[]): void
   (event: 'refresh'): void
 }) {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
 
-  const selectedItemList = mapSelectedItems
-  const iconList = ref<Record<string, any>[]>([])
+  const selectedItemList = computed(() => mapStore.selectedItemList)
   const iconListMap = ref(new Map<string | number, string>())
   const selectorType = ref(false)
   const typeList = ref<Record<string, any>[]>([])
@@ -31,7 +28,6 @@ export function useItemFilter(emit: {
   const chestType = ref(10)
   const itemLoading = ref(false)
   const itemList = ref<Record<string | number, ItemRecord[]>>({})
-  const teleportList = ref<ItemRecord[]>([])
 
   let typeListReady: Promise<unknown> | undefined
 
@@ -55,8 +51,7 @@ export function useItemFilter(emit: {
       ])
       .then(
         axios.spread((res1, res2) => {
-          iconList.value = res1.data.data.record
-          emit('callback', iconList.value)
+          mapStore.iconList = res1.data.data.record
           for (const i of res2.data.data.record) {
             if (i.specialFlag != 1) {
               typeList.value.push(i)
@@ -98,7 +93,7 @@ export function useItemFilter(emit: {
       size: 9999,
       sort: ['sortIndex-'],
     }).then((res) => {
-      teleportList.value = []
+      const teleportList: ItemRecord[] = []
       itemLoading.value = false
       for (const i of typeList.value) {
         if (i.id != 9) {
@@ -116,10 +111,10 @@ export function useItemFilter(emit: {
           }
         }
         if (i.specialFlag == 1) {
-          teleportList.value.push(i)
+          teleportList.push(i)
         }
       }
-      mapStore.teleportList = teleportList.value
+      mapStore.teleportList = teleportList
     })
   }
 
@@ -139,29 +134,29 @@ export function useItemFilter(emit: {
     // 宝箱的两种属性是互斥的，只能选择其中一种
     if (value.typeIdList.includes(10)) {
       const array = []
-      for (const i of mapSelectedItems.value) {
+      for (const i of mapStore.selectedItemList) {
         if (i.typeIdList.includes(11) == false) {
           array.push(i)
         }
       }
-      mapSelectedItems.value = array
+      mapStore.selectedItemList = array
     }
     else if (value.typeIdList.includes(11)) {
       const array = []
-      for (const i of mapSelectedItems.value) {
+      for (const i of mapStore.selectedItemList) {
         if (i.typeIdList.includes(10) == false) {
           array.push(i)
         }
       }
-      mapSelectedItems.value = array
+      mapStore.selectedItemList = array
     }
     // 将已选项添加进数组
-    const index = mapSelectedItems.value.findIndex(
+    const index = mapStore.selectedItemList.findIndex(
       item => item.id == value.id,
     )
     if (index == -1) {
       value.area = areaStore.selectedChildArea.name
-      mapSelectedItems.value.push(value)
+      mapStore.selectedItemList.push(value)
       mapStore.changeItem = {
         item: value,
         type: 1,
@@ -169,12 +164,11 @@ export function useItemFilter(emit: {
     }
     else {
       mapStore.changeItem = {
-        item: _.cloneDeep(mapSelectedItems.value[index]),
+        item: _.cloneDeep(mapStore.selectedItemList[index]),
         type: 0,
       }
-      mapSelectedItems.value.splice(index, 1)
+      mapStore.selectedItemList.splice(index, 1)
     }
-    mapStore.selectedItemList = mapSelectedItems.value
     if (value.typeIdList.includes(10) || value.typeIdList.includes(11)) {
       emit('refresh')
     }
@@ -183,14 +177,14 @@ export function useItemFilter(emit: {
 
   // 清除所有已选项
   function closeAll() {
-    mapSelectedItems.value = []
+    mapStore.selectedItemList = []
     clearLayers()
     showNonOfficialMsg()
   }
 
   // 图片路径映射表
   function cacheIconList() {
-    iconList.value.forEach(({ id, url }) => {
+    mapStore.iconList.forEach(({ id, url }) => {
       iconListMap.value.set(id, url)
     })
   }

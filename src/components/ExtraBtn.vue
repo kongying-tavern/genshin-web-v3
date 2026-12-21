@@ -5,10 +5,6 @@ import { useExtraActions } from '../hooks/useExtraActions'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import SaveDialog from './SaveDialogs.vue'
 
-const emit = defineEmits<{
-  load: [value: any]
-}>()
-
 const {
   isLogged,
   saveWindow,
@@ -22,9 +18,8 @@ const { showUa, showBottomSheet } = useExtraActions({
   checkLogState,
 })
 
-function handleLoad(data: any) {
+function handleLoaded() {
   saveWindow.value = false
-  emit('load', data)
 }
 </script>
 
@@ -96,7 +91,7 @@ function handleLoad(data: any) {
 
     <q-dialog v-model="saveWindow">
       <div style="max-width: 100vw; max-height: 80vh">
-        <SaveDialog @load="handleLoad" @logout="logOut" />
+        <SaveDialog @loaded="handleLoaded" @logout="logOut" />
       </div>
     </q-dialog>
   </div>
