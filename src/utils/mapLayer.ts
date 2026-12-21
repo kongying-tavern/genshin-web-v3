@@ -239,7 +239,6 @@ interface MarkerData {
 
 function layerRegister(data: MarkerData, iconUrl: string, type = 'off') {
   const extra = data.extra
-  console.log(extra)
   const marker = L.marker(data.position.split(',') as unknown as L.LatLngExpression, {
     icon: L.divIcon(createIconOptions(iconUrl, type, extra)),
     data: {
