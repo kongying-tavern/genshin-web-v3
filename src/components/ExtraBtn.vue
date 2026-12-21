@@ -11,16 +11,20 @@ const emit = defineEmits<{
 const {
   isLogged,
   saveWindow,
-  loading,
   saveMarked,
   checkLogState,
-  loadSave,
-} = useGiteeAuth(emit)
+  logOut,
+} = useGiteeAuth()
 const { showUa, showBottomSheet } = useExtraActions({
   isLogged,
   saveMarked,
   checkLogState,
 })
+
+function handleLoad(data: any) {
+  saveWindow.value = false
+  emit('load', data)
+}
 </script>
 
 <template>
@@ -91,10 +95,7 @@ const { showUa, showBottomSheet } = useExtraActions({
 
     <q-dialog v-model="saveWindow">
       <div style="max-width: 100vw; max-height: 80vh">
-        <SaveDialog @load="loadSave" />
-        <q-inner-loading :showing="loading" style="z-index: 2000">
-          <q-spinner-gears size="50rem" color="primary" />
-        </q-inner-loading>
+        <SaveDialog @load="handleLoad" @logout="logOut" />
       </div>
     </q-dialog>
   </div>

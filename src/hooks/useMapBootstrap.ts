@@ -1,16 +1,15 @@
 import type { Ref } from 'vue'
-import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
-import { isVisitorExpired, questRequest, setUserData } from 'src/service/userRequest'
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { ensureVisitorToken } from 'src/service/userRequest'
 import { mapPluginConfig } from 'src/shared/mapConfig'
 import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { loadMapConfig } from 'src/utils/mapConfigLoader'
 import { drawMap } from 'src/utils/mapRenderer'
-import { setStorage } from 'src/utils/storage'
 import { createUrlTargetController } from 'src/utils/urlTarget'
 import { onMounted, watch } from 'vue'
-import { giteeUserCodeKey, markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
+import { markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
 
 interface MapLayer {
   loading: Ref<boolean>
@@ -31,15 +30,14 @@ interface Popup {
   openPopup: (e: any, layerGroup: any) => void
 }
 
-/** 地图页的启动编排：URL 定位、建图、定时刷新与跨 store 联动。 */
+/** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
 export function useMapBootstrap(options: {
   mapLayer: MapLayer
   popup: Popup
   windowRef: Ref<HTMLElement | null>
   route: RouteLocationNormalizedLoaded
-  router: Router
 }) {
-  const { mapLayer, popup, windowRef, route, router } = options
+  const { mapLayer, popup, windowRef, route } = options
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
 
@@ -62,23 +60,11 @@ export function useMapBootstrap(options: {
       drawMap()
       mapLayer.initChestGroup()
       initMarkedStorage()
-      // 回调时，记录用户的 code
-      if (route.query.code != undefined) {
-        setStorage(giteeUserCodeKey, route.query.code)
-        router.push('/')
-      }
       mapLayer.opacitySwitch()
       mapLayer.markCount()
     })
 
-    setInterval(() => {
-      if (isVisitorExpired()) {
-        questRequest().then((res) => {
-          const response = res as { data?: any } | undefined
-          setUserData(response?.data || {})
-        })
-      }
-    }, 300e3)
+    setInterval(ensureVisitorToken, 300e3)
   })
 
   watch(() => areaStore.selectedArea, (val) => {

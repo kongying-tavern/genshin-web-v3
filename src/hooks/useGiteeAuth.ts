@@ -1,28 +1,21 @@
 import { useQuasar } from 'quasar'
-import { getGiteeGist, getGiteeToken, refreshGiteeToken } from 'src/service/userRequest'
+import { getGiteeToken, refreshGiteeToken } from 'src/service/userRequest'
 import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useMapStore } from 'src/stores/mapStore'
-import { createNotify } from 'src/utils/notify'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
-import { toTimestampString } from 'src/utils/time'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
+import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey } from '../shared/storageKeys'
 
-/** Gitee 授权、令牌刷新与存档读写。 */
-export function useGiteeAuth(emit: {
-  (event: 'load', value: any): void
-}) {
+/** Gitee 授权、令牌刷新、登录态与存档入口状态。 */
+export function useGiteeAuth() {
   const $q = useQuasar()
   const route = useRoute()
   const router = useRouter()
   const mapStore = useMapStore()
 
   const saveWindow = ref(false)
-  const saveId = ref<string | null>(null)
-  const saveData = ref<any[]>([])
-  const loading = ref(false)
   const saveMarked = ref(false)
 
   const isLogged = computed(() => getStorage(giteeUserCodeKey) != undefined)
@@ -33,7 +26,6 @@ export function useGiteeAuth(emit: {
       setStorage(giteeUserCodeKey, route.query.code)
       router.push('/')
     }
-    saveId.value = localStorage.getItem(saveIdKey)
     if (
       getStorage(giteeUserCodeKey) != undefined
       && getStorage(giteeAccessTokenKey) == null
@@ -104,57 +96,12 @@ export function useGiteeAuth(emit: {
       })
   }
 
-  // 读取存档
-  function loadSave(data: any) {
-    if (saveMarked.value) {
-      if (
-        !confirm(
-          '本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档',
-        )
-      ) {
-        return
-      }
+  // 注销
+  function logOut() {
+    if (confirm('你确定要登出吗？')) {
+      localStorage.removeItem(giteeUserCodeKey)
+      window.location.reload()
     }
-    loading.value = true
-    getGiteeGist().then((res) => {
-      localStorage.setItem(saveIdKey, data.data.id)
-      const cloudData = res.data.find((item: any) => item.id == data.data.id)
-      localStorage.setItem(
-        saveTimeKey,
-        toTimestampString(cloudData.updated_at),
-      )
-      emit('load', cloudData)
-      createNotify('读取成功')
-      loading.value = false
-      saveWindow.value = false
-    })
-  }
-
-  // 自动保存
-  function autoSave() {
-    setInterval(() => {
-      loading.value = true
-      getGiteeGist().then((res) => {
-        saveData.value = []
-        loading.value = false
-        for (const i of res.data) {
-          if (i.files.Data_KYJG != undefined) {
-            saveData.value.push(i)
-          }
-        }
-        if (saveMarked.value) {
-          createNotify('自动存档中，请稍后', 'ongoing')
-          // 原代码在此调用 update_save()，但该方法未定义，保持原样
-        }
-        else {
-          createNotify('同步数据中，请稍后', 'ongoing')
-          const matchedSave = saveData.value.find(
-            item => item.id == saveId.value,
-          )
-          loadSave(matchedSave)
-        }
-      })
-    }, 300000)
   }
 
   watch(() => mapStore.changeMark, (val) => {
@@ -164,10 +111,8 @@ export function useGiteeAuth(emit: {
   return {
     isLogged,
     saveWindow,
-    loading,
     saveMarked,
     checkLogState,
-    loadSave,
-    autoSave,
+    logOut,
   }
 }

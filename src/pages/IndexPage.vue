@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { mapDom } from 'src/shared/mapState'
 import { defineAsyncComponent, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import ExtraBtn from '../components/ExtraBtn.vue'
 import ItemSelector from '../components/ItemSelector.vue'
 import LevelSwitch from '../components/LevelSwitch.vue'
@@ -18,7 +18,6 @@ const AreaSelector = defineAsyncComponent(
 )
 
 const route = useRoute()
-const router = useRouter()
 const areaStore = useAreaStore()
 const windowRef = ref<HTMLElement | null>(null)
 
@@ -50,7 +49,6 @@ useMapBootstrap({
   popup,
   windowRef,
   route,
-  router,
 })
 </script>
 

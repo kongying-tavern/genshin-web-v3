@@ -5,11 +5,8 @@ import {
   createWebHashHistory,
   createWebHistory,
 } from 'vue-router'
-import {
-  isVisitorExpired,
-  questRequest,
-  setUserData,
-} from '../service/userRequest'
+import { ensureVisitorToken } from '../service/userRequest'
+import { trackPageview } from '../utils/analytics'
 import routes from './routes'
 /*
  * If not building with SSR mode, you can
@@ -39,23 +36,9 @@ export default route((/* { store, ssrContext } */) => {
     // quasar.conf.js -> build -> publicPath
     history: createHistory(process.env.VUE_ROUTER_BASE),
   })
-  Router.beforeEach((to, from, next) => {
-    if (window._hmt) {
-      if (to.path) {
-        window._hmt.push(['_trackPageview', `/#${to.fullPath}`])
-      }
-    }
-    // 鉴定是否存在token，若否，默认以游客身份登录
-    if (isVisitorExpired()) {
-      questRequest().then((res) => {
-        const response = res as { data?: Record<string, unknown> } | undefined
-        setUserData(response?.data || {})
-        next()
-      })
-    }
-    else {
-      next()
-    }
+  Router.beforeEach((to, _from, next) => {
+    trackPageview(to)
+    ensureVisitorToken().then(() => next())
   })
   return Router
 })

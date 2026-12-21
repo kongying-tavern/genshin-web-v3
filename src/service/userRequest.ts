@@ -72,6 +72,17 @@ function isVisitorExpired() {
   return Date.now() > expireTime
 }
 
+// 确保游客态凭证有效，过期时重新申请并写入本地会话
+function ensureVisitorToken() {
+  if (!isVisitorExpired()) {
+    return Promise.resolve()
+  }
+  return questRequest().then((res) => {
+    const response = res as { data?: UserData } | undefined
+    setUserData(response?.data || {})
+  })
+}
+
 // gitee请求access_token
 function getGiteeToken() {
   let params = {}
@@ -170,11 +181,9 @@ export {
   addGiteeGist,
   deleteGiteeGist,
   editGiteeGist,
+  ensureVisitorToken,
   getGiteeGist,
   getGiteeToken,
   getUserToken,
-  isVisitorExpired,
-  questRequest,
   refreshGiteeToken,
-  setUserData,
 }

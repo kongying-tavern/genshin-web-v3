@@ -3,6 +3,7 @@ import { useSaveData } from '../hooks/useSaveData'
 
 const emit = defineEmits<{
   load: [value: any]
+  logout: []
 }>()
 
 const {
@@ -20,7 +21,6 @@ const {
   editSaveName,
   loadSave,
   deleteSave,
-  logOut,
 } = useSaveData(emit)
 </script>
 
@@ -50,7 +50,7 @@ const {
               style="margin-right: 15rem"
               @click="updateSave"
             />
-            <q-btn color="red" label="注销" @click="logOut" />
+            <q-btn color="red" label="注销" @click="emit('logout')" />
           </div>
         </template>
         <template #body-cell-state="props">
@@ -109,7 +109,7 @@ const {
               style="margin-left: 5px"
               color="red"
               size="28px"
-              @click="logOut"
+              @click="emit('logout')"
             />
             <q-icon
               v-close-popup

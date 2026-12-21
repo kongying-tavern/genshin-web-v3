@@ -6,7 +6,7 @@ import {
   editGiteeGist,
   getGiteeGist,
 } from '../service/userRequest'
-import { giteeUserCodeKey, markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
+import { markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { useMapStore } from '../stores/mapStore'
 import { createNotify } from '../utils/notify'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
@@ -155,11 +155,7 @@ export function useSaveData(emit: {
         break
       case 2:
         if (confirm('你确定要使用云端存档吗')) {
-          // 交由父组件统一读档：写 saveid/save_time 并把云端数据覆盖到本地
-          emit('load', {
-            data: cloudSave.value.data,
-            id: saveId.value,
-          })
+          loadSave({ data: cloudSave.value.data }, true)
         }
         break
     }
@@ -240,12 +236,21 @@ export function useSaveData(emit: {
       })
   }
 
-  // 读档
-  function loadSave(data: any) {
-    emit('load', {
-      data,
-      id: saveId.value,
-    })
+  // 读档：写保存锚点并交由父组件把云端数据覆盖到本地
+  async function loadSave(data: any, skipConfirm = false) {
+    if (!skipConfirm && saveMarked.value) {
+      if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
+        return
+      }
+    }
+    loading.value = true
+    const res = await getGiteeGist()
+    localStorage.setItem(saveIdKey, data.data.id)
+    const cloudData = res.data.find((item: any) => item.id == data.data.id)
+    localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
+    emit('load', cloudData)
+    createNotify('读取成功')
+    loading.value = false
   }
 
   // 删除存档
@@ -257,14 +262,6 @@ export function useSaveData(emit: {
           querySaves()
         }
       })
-    }
-  }
-
-  // 注销
-  function logOut() {
-    if (confirm('你确定要登出吗？')) {
-      localStorage.removeItem(giteeUserCodeKey)
-      window.location.reload()
     }
   }
 
@@ -348,6 +345,5 @@ export function useSaveData(emit: {
     editSaveName,
     loadSave,
     deleteSave,
-    logOut,
   }
 }
