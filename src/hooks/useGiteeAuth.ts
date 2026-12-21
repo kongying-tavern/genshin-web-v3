@@ -1,7 +1,7 @@
 import { useQuasar } from 'quasar'
 import { getGiteeGist, getGiteeToken, refreshGiteeToken } from 'src/service/userRequest'
 import { clientList } from 'src/shared/clientKeys'
-import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/constants'
+import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useMapStore } from 'src/stores/mapStore'
 import { createNotify, getCookies, getStorage, setCookies, setStorage } from 'src/utils/common'
 import { toTimestampString } from 'src/utils/time'

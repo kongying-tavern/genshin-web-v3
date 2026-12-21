@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { webConfigPreviewUrl, webConfigUrl } from 'src/shared/constants'
+import { webConfigPreviewUrl, webConfigUrl } from 'src/shared/mapEndpoints'
 
 function fetchConfig() {
   const url = !import.meta.env.DEV

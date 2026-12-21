@@ -14,7 +14,7 @@ import {
   queryItemLayerById,
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
-import { defaultIconUrl } from 'src/shared/constants'
+import { defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { markedLayersKey } from '../shared/storageKeys'
 import { layerGroupRegister, layerMark } from './mapLayer'

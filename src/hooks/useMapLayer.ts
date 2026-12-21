@@ -5,7 +5,7 @@ import {
   queryItemLayerById,
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
-import { defaultIconUrl } from 'src/shared/constants'
+import { defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'

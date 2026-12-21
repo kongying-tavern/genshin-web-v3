@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { Cookies } from 'quasar'
-import { devClientId, devClientSecret, devRedirectUrl, giteeGistApiUrl, giteeTokenUrl, loginRedirectUrl } from 'src/shared/constants'
+import { devClientId, devClientSecret, devRedirectUrl, giteeGistApiUrl, giteeTokenUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { clientList } from '../shared/clientKeys'
 import { giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey, tokenExpireKey, userTokenKey } from '../shared/storageKeys'
 import { createNotify, getStorage } from '../utils/common'

@@ -3,8 +3,8 @@
 // 地图初始化
 import * as L from 'leaflet'
 import _ from 'lodash'
-import { tileUrlPrefix } from 'src/shared/constants'
 import { mapPluginConfig, mapTilesConfig } from 'src/shared/mapConfig'
+import { tileUrlPrefix } from 'src/shared/mapEndpoints'
 import { mapDom } from 'src/shared/mapState'
 import 'leaflet/dist/leaflet.css'
 

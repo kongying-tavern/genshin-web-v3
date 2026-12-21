@@ -1,7 +1,7 @@
 import * as L from 'leaflet'
 // 点位相关
 import _ from 'lodash'
-import { defaultIconUrl } from 'src/shared/constants'
+import { defaultIconUrl } from 'src/shared/imageUrls'
 import 'leaflet/dist/leaflet.css'
 import '../vendor/leaflet_markercluster/leaflet.markercluster-src.js'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
