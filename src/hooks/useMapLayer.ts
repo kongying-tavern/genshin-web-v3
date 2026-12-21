@@ -42,10 +42,6 @@ export function useMapLayer() {
   const teleportMap = new Map<string, L.LayerGroup>()
   let chestGroup: L.LayerGroup
 
-  function getItemIcon(value: { iconId?: number }) {
-    return mapStore.iconUrlOf(value.iconId)
-  }
-
   // 切换点位的显隐
   function switchLayerGroup(value: ChangeItem) {
     const typeIds = value.item.typeIdList ?? []
@@ -60,7 +56,7 @@ export function useMapLayer() {
           itemIdList: [value.item.id],
           getBeta: 0,
         }).then((res) => {
-          const iconUrl = getItemIcon(value.item)
+          const iconUrl = mapStore.iconUrlOf(value.item.iconId)
           let layerGroup: L.LayerGroup
           if (typeIds.includes(10) || typeIds.includes(11)) {
             layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
@@ -185,7 +181,7 @@ export function useMapLayer() {
         iconItemList.push({
           itemId: i.id,
           itemName: i.name,
-          iconUrl: getItemIcon(i),
+          iconUrl: mapStore.iconUrlOf(i.iconId),
         })
       }
       const layerGroup = layerGroupRegister(false)
@@ -350,7 +346,6 @@ export function useMapLayer() {
     opacityState,
     undergroundOpacity,
     undergroundShow,
-    getItemIcon,
     switchLayerGroup,
     applySaveData,
     refreshLayerGroup,

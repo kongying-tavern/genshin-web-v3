@@ -1,5 +1,6 @@
 <!-- 物品选择器 -->
 <script setup lang="ts">
+import { useMapStore } from 'src/stores/mapStore'
 import { useTemplateRef, watch } from 'vue'
 import { useAreaMount } from '../hooks/areaMount'
 import { useItemFilter } from '../hooks/useItemFilter'
@@ -7,6 +8,8 @@ import { useItemFilter } from '../hooks/useItemFilter'
 const emit = defineEmits<{
   refresh: []
 }>()
+
+const mapStore = useMapStore()
 
 // useTemplateRef 绑定本组件的挂载节点，再同步给跨组件共享的 ref
 const mountEl = useTemplateRef<HTMLElement>('areaMount')
@@ -26,7 +29,6 @@ const {
   itemList,
   getItemFold,
   switchItemFold,
-  getItemIcon,
   insertSelectedItem,
   closeAll,
   handleItemIconError,
@@ -119,7 +121,7 @@ const {
                 >
                   <div class="item_option_avatar">
                     <q-img
-                      :src="getItemIcon(i)"
+                      :src="mapStore.iconUrlOf(i.iconId)"
                       style="
                         width: 40rem;
                         height: 40rem;
@@ -181,7 +183,7 @@ const {
               >
                 <div class="item_close" />
                 <q-img
-                  :src="getItemIcon(item)"
+                  :src="mapStore.iconUrlOf(item.iconId)"
                   style="width: 48rem; height: 48rem; margin: 1rem"
                   referrerpolicy="no-referrer"
                   @error="handleItemIconError(item)"

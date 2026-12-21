@@ -16,7 +16,6 @@ interface MapLayer {
   loading: Ref<boolean>
   undergroundOpacity: Ref<boolean>
   undergroundShow: Ref<boolean>
-  getItemIcon: (item: { iconId?: number }) => string
   switchLayerGroup: (val: ChangeItem) => void
   markCount: () => void
   teleportLayerInit: () => void

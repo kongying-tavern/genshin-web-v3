@@ -1,12 +1,12 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
+
+// 语音能力在加载时探测一次即可，运行时不变
+const isSupported = !!window?.SpeechSynthesisUtterance && !!window?.speechSynthesis
 
 /** 语音朗读能力：播放状态、支持探测与播放控制。 */
 export function useTts() {
-  const isSupported = computed(
-    () => !!window?.SpeechSynthesisUtterance && !!window?.speechSynthesis,
-  )
   const isPlaying = ref(false)
-  const player = window?.SpeechSynthesisUtterance
+  const player = isSupported
     ? new window.SpeechSynthesisUtterance()
     : null
 
@@ -22,7 +22,7 @@ export function useTts() {
   }
 
   function speak(text = '') {
-    if (!isSupported.value || !player) {
+    if (!isSupported || !player) {
       return
     }
 

@@ -108,11 +108,6 @@ export function useItemFilter(emit: {
     })
   }
 
-  // 查询物品类型对应的图标
-  function getItemIcon(value: { iconId?: number }) {
-    return mapStore.iconUrlOf(value.iconId)
-  }
-
   // 添加物品选项
   function insertSelectedItem(value: ItemRecord) {
     const valueTypeIds = value.typeIdList ?? []
@@ -213,7 +208,6 @@ export function useItemFilter(emit: {
     itemList,
     getItemFold,
     switchItemFold,
-    getItemIcon,
     insertSelectedItem,
     closeAll,
     handleItemIconError,
