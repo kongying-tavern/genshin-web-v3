@@ -1,5 +1,5 @@
-import type { LayerGroup } from 'leaflet'
-import type { ChangeItem, PluginConfig } from 'src/types'
+import type { LayerGroup, Map as LeafletMap } from 'leaflet'
+import type { ChangeItem, PluginConfig, PopupLayerEvent } from 'src/types'
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
@@ -9,9 +9,9 @@ import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { loadMapConfig } from 'src/utils/mapConfigLoader'
 import { drawMap } from 'src/utils/mapRenderer'
-import { createUrlTargetController } from 'src/utils/urlTarget'
 import { onMounted, watch } from 'vue'
 import { markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
+import { useUrlTarget } from './useUrlTarget'
 
 interface MapLayer {
   loading: Ref<boolean>
@@ -29,7 +29,7 @@ interface MapLayer {
 }
 
 interface Popup {
-  openPopup: (e: unknown, layerGroup: unknown) => void
+  openPopup: (e: PopupLayerEvent, layerGroup: LayerGroup) => void
 }
 
 /** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
@@ -43,20 +43,14 @@ export function useMapBootstrap(options: {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
 
-  let urlTarget: ReturnType<typeof createUrlTargetController> | undefined
+  // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
+  const urlTarget = useUrlTarget({
+    popupDomRef: windowRef,
+    openPopup: popup.openPopup,
+    loading: mapLayer.loading,
+  })
 
   onMounted(() => {
-    // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
-    urlTarget = createUrlTargetController({
-      getPopupDom: () => windowRef.value!,
-      getItemIcon: item => mapLayer.getItemIcon(item),
-      onPopupOpen: (e, layerGroup) => {
-        popup.openPopup(e, layerGroup)
-      },
-      setLoading: (value) => {
-        mapLayer.loading.value = value
-      },
-    })
     urlTarget.apply(route.query)
     loadMapConfig().then(() => {
       drawMap()
@@ -78,21 +72,26 @@ export function useMapBootstrap(options: {
     // 仍为空，直接 drawMap 会抛错。等配置就绪后再建图，并取最新地区。
     loadMapConfig().then(() => {
       const area = areaStore.selectedChildArea || val
-      const pluginConfig = (mapPluginConfig.value || {})[area?.code]
+      const areaCode = area?.code || ''
+      const pluginConfig = (mapPluginConfig.value || {})[areaCode]
       const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
       mapLayer.undergroundShow.value = pluginExtra.includes('underground')
 
-      const { redrawMap } = drawMap(area?.code)
+      const { redrawMap } = drawMap(areaCode)
+      if (redrawMap) {
+        // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
+        mapStore.selectedItemList = []
+      }
       const chestGroup = mapLayer.getChestGroup()
-      if (redrawMap && chestGroup) {
-        chestGroup.addTo(map.value)
+      if (redrawMap && chestGroup && map.value) {
+        chestGroup.addTo(map.value as LeafletMap)
       }
 
       if (mapLayer.undergroundOpacity.value) {
         mapLayer.undergroundOpacitySwitch()
       }
       // 底图就绪后处理 URL 定位参数（内部保证只执行一次）
-      urlTarget?.apply()
+      urlTarget.apply()
     })
   })
 

@@ -4,69 +4,80 @@
  * 进入方式：
  *   ?id=123            按点位 ID 定位，加载对应物品图层并打开弹窗
  *   ?x=...&y=...&z=...  按坐标定位（z 为缩放级别，可省略）
- *
- * 与页面解耦：页面通过 hooks 注入自身依赖（弹窗 DOM、弹窗打开回调、loading 状态）。
  */
 
+import type { PopupLayerEvent } from 'src/types'
 import type { ClusterMarker } from 'src/types/leafletPlugins'
+import type { Ref } from 'vue'
 import * as L from 'leaflet'
 import {
   queryItemLayerById,
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
-import { defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
-import { layerGroupRegister, layerMark } from './mapLayer'
-import { getMarkedLayers } from './storage'
+import { useMapStore } from 'src/stores/mapStore'
+import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
+import { getMarkedLayers } from 'src/utils/storage'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
 const mapRetryInterval = 100
 
+/** 路由/URL 解析出的定位参数。 */
+type TargetQuery = Record<string, string | null | undefined>
+
 /** 解析 URL query，返回定位目标。id 优先于 x/y/z。 */
-export function parseUrlTarget(query) {
+export function parseUrlTarget(query: TargetQuery | null | undefined) {
   if (!query)
     return null
 
-  const hasId = query.id !== undefined && query.id !== null && query.id !== ''
-  const hasXY
-    = query.x !== undefined
-      && query.y !== undefined
-      && query.x !== ''
-      && query.y !== ''
+  const hasId = query.id != null && query.id !== ''
+  const hasXY = query.x != null && query.x !== '' && query.y != null && query.y !== ''
 
-  if (hasId)
-    return { type: 'id', value: query.id }
+  if (hasId) {
+    return { type: 'id' as const, value: query.id as string }
+  }
   if (hasXY) {
     return {
-      type: 'position',
-      x: query.x,
-      y: query.y,
-      z: query.z,
+      type: 'position' as const,
+      x: query.x as string,
+      y: query.y as string,
+      z: query.z ?? undefined,
     }
   }
   return null
 }
 
-export interface UrlTargetHooks {
-  getPopupDom?: () => HTMLElement
-  onPopupOpen?: (e: unknown, layerGroup: L.LayerGroup) => void
-  setLoading?: (value: boolean) => void
-  getItemIcon?: (item: Record<string, unknown>) => string
+interface UrlTargetDeps {
+  /** 弹窗 DOM 容器，绑定到点位弹窗 */
+  popupDomRef: Ref<HTMLElement | null>
+  /** 弹窗打开处理器 */
+  openPopup: (e: PopupLayerEvent, layerGroup: L.LayerGroup) => void
+  /** 加载状态，定位期间由本 hook 驱动 */
+  loading: Ref<boolean>
 }
 
-export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
-  let pendingQuery = null
+interface MarkerItem {
+  itemId: number
+  iconId?: number
+}
+interface MarkerInfo {
+  itemList: MarkerItem[]
+}
+
+/** URL 参数定位：解析 query、加载目标图层、定位并打开弹窗。 */
+export function useUrlTarget(deps: UrlTargetDeps) {
+  const mapStore = useMapStore()
+  let pendingQuery: TargetQuery | null = null
   let applied = false
   let retry = 0
 
-  const setLoading = (value) => {
-    if (typeof hooks.setLoading === 'function')
-      hooks.setLoading(value)
+  const setLoading = (value: boolean) => {
+    deps.loading.value = value
   }
 
   // 按坐标定位
-  function focusByPosition(x, y, z) {
+  function focusByPosition(x: string, y: string, z?: string) {
     const lat = Number(x)
     const lng = Number(y)
     if (!Number.isFinite(lat) || !Number.isFinite(lng))
@@ -79,7 +90,7 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
   }
 
   // 按点位 ID 定位：先查询点位信息
-  function focusById(id) {
+  function focusById(id: string) {
     const markerId = Number(id)
     if (!Number.isFinite(markerId))
       return
@@ -88,7 +99,7 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
       markerIdList: [markerId],
     })
       .then((res) => {
-        const marker = res?.data?.data?.[0]
+        const marker = res?.data?.data?.[0] as MarkerInfo | undefined
         if (!marker) {
           setLoading(false)
           return
@@ -99,14 +110,12 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
   }
 
   // 加载点位所属物品图层，定位到目标点位并打开弹窗
-  function loadMarkerAndFocus(marker, focusId) {
-    const itemInfo = (marker.itemList || [])[0] || {}
+  function loadMarkerAndFocus(marker: MarkerInfo, focusId: number) {
+    const itemInfo: MarkerItem = (marker.itemList || [])[0] ?? { itemId: 0 }
     const itemId = itemInfo.itemId
     // iconId 是图标记录 id，不是图片编号，必须和正常点选链路一样经
     // icon_list 映射成真实 url，否则会取到别的物品图标。
-    const iconUrl
-      = hooks.getItemIcon?.(itemInfo)
-        ?? defaultIconUrl
+    const iconUrl = mapStore.iconUrlOf(itemInfo.iconId)
 
     queryItemLayerInfoList({
       typeIdList: [],
@@ -120,38 +129,42 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
 
         layerGroup.eachLayer((layer) => {
           const marker = layer as unknown as ClusterMarker
-          marker.bindPopup(hooks.getPopupDom?.(), {
-            offset: L.point(0, -35),
-          })
+          const popupDom = deps.popupDomRef.value
+          if (popupDom) {
+            marker.bindPopup(popupDom, {
+              offset: L.point(0, -35),
+            })
+          }
           marker.on({
             popupopen: (e) => {
-              if (typeof hooks.onPopupOpen === 'function') {
-                hooks.onPopupOpen(e, layerGroup)
-              }
+              deps.openPopup(e as PopupLayerEvent, layerGroup)
             },
           })
-          if (getMarkedLayers().includes(marker.options.data.id)) {
-            layerMark(marker as never)
+          const markerId = marker.options.data?.id
+          if (markerId != null && getMarkedLayers().includes(markerId)) {
+            layerMark(marker as unknown as Parameters<typeof layerMark>[0])
           }
         })
 
         map.value?.addLayer(layerGroup)
         if (itemId != null) {
-          mapLayerMap.value?.set(itemId, layerGroup)
+          mapLayerMap.value.set(itemId, layerGroup)
         }
         setLoading(false)
 
-        let target: ClusterMarker | null = null
+        const matched: ClusterMarker[] = []
         layerGroup.eachLayer((layer) => {
           const marker = layer as unknown as ClusterMarker
-          if (String(marker.options.data.id) === String(focusId)) {
-            target = marker
+          if (String(marker.options.data?.id) === String(focusId)) {
+            matched.push(marker)
           }
         })
+        const target = matched[0]
         if (target) {
-          const pos = String(target.options.data.position || '')
+          const pos = String(target.options.data?.position || '')
             .split(',')
             .map(Number)
+          const latLng: [number, number] = [pos[0] ?? 0, pos[1] ?? 0]
 
           // 聚合状态下 marker 未真正挂到地图上，openPopup 不触发 popupopen，
           // 详情面板就一直隐藏。这里不依赖 zoomToShowLayer 的回调——在本项目
@@ -186,8 +199,8 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
             target.openPopup()
           }
           if (pos.length === 2 && pos.every(Number.isFinite)) {
-            const targetZoom = Math.max(map.value.getZoom(), 1)
-            map.value?.flyTo(pos, targetZoom)
+            const targetZoom = Math.max(map.value?.getZoom() ?? 0, 1)
+            map.value?.flyTo(latLng, targetZoom)
             // flyTo 动画时长随距离变化（实际可达 2s），固定延时会在动画途中
             // 提前展开聚合，动画结束后 markercluster 重新聚合又把目标收回簇中，
             // 弹窗随之关闭、点位消失。这里轮询等待地图真正静止后再展开。
@@ -199,8 +212,8 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
               const center = map.value.getCenter()
               const zoom = map.value.getZoom()
               const settled
-                = Math.abs(center.lat - pos[0]) < 2
-                  && Math.abs(center.lng - pos[1]) < 2
+                = Math.abs(center.lat - latLng[0]) < 2
+                  && Math.abs(center.lng - latLng[1]) < 2
                   && Math.abs(zoom - targetZoom) < 0.05
               // 地图静止后 markercluster 仍会在动画结束时重新聚合一次，
               // 需再多等一小段稳定时间，否则刚展开的簇会被重置、弹窗被关。
@@ -230,9 +243,16 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
    * 此时 `?id=10` 必须放在 `#` 之前。为了让同一个链接在两种模式下都能用，
    * 当路由 query 为空时，从 location.hash 的 `?` 之后兜底解析（hash 已进入的值优先）。
    */
-  function resolveQuery(query) {
-    const resolved = query && typeof query === 'object'
-      ? { ...query }
+  function resolveQuery(query: unknown): TargetQuery {
+    const resolved: TargetQuery = query && typeof query === 'object'
+      ? Object.fromEntries(
+          Object.entries(query).map(([key, value]) => [
+            key,
+            Array.isArray(value)
+              ? value[0]
+              : value,
+          ]),
+        )
       : {}
     try {
       const hash = window.location.hash || ''
