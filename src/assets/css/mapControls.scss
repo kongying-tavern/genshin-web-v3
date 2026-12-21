@@ -1,0 +1,79 @@
+@use '../../css/quasar.variables.scss' as *;
+
+//左下开关样式
+.switch_list {
+  user-select: none;
+  position: absolute;
+  left: 32rem;
+  bottom: 40rem;
+  z-index: 1500;
+
+  .switch {
+    margin-top: 16rem;
+
+    .switch_btn {
+      width: 75rem;
+      height: 40rem;
+      background: url(/imgs/Switch_OFF.png) no-repeat;
+      background-size: 100% 100%;
+      // cursor: pointer;
+    }
+
+    .switch_btn.on {
+      background: url(/imgs/Switch_ON.png) no-repeat;
+      background-size: 100% 100%;
+    }
+
+    .text {
+      font-family: HYWH;
+      font-size: 28rem;
+      color: #fff;
+      margin-left: 12rem;
+    }
+  }
+}
+
+//左上开关样式
+.extra_btn {
+  position: absolute;
+  top: 32rem;
+  left: 32rem;
+  z-index: 6000;
+
+  @media screen and (max-width: 850px) {
+    z-index: 1600;
+  }
+
+  .btn {
+    width: 64rem;
+    height: 64rem;
+    margin-right: 40rem;
+    // cursor: pointer;
+  }
+
+  .feedback {
+    background: url(/imgs/icon_feedback.png) no-repeat;
+    background-size: 100% 100%;
+  }
+
+  .discuss {
+    background: url(/imgs/icon_fankui.png) no-repeat;
+    background-size: 100% 100%;
+  }
+
+  .save {
+    background: url(/imgs/icon_cloud.png) no-repeat;
+    background-size: 100% 100%;
+  }
+}
+
+.area_components {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 900;
+}
+
+.footer a {
+  color: $primary;
+}

@@ -1,0 +1,138 @@
+//地图弹窗的样式
+#popup_window {
+  font-family: HYWH;
+  color: #2A3260;
+  .opened_popup_down{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -30rem;
+    margin: auto;
+    height: 40rem;
+    width: 102rem;
+    background-image: url("/imgs/popup_down.png");
+    background-size:cover;
+    background-position:center;
+    pointer-events: none;
+  }
+
+  .text {
+    width: 256rem;
+
+    .q-separator{
+      margin: 9rem 0 !important;
+    }
+
+    .title{
+      margin: 0 !important;
+    }
+
+    .info{
+      margin-bottom: 9rem;
+    }
+
+    .id{
+      position: absolute;
+      right: 15rem;
+      bottom: 0rem;
+      color: #af9c7a;
+      font-size: 24rem;
+      transform: scale(0.4);
+      transform-origin: 100% 100%;
+
+      @media screen and (max-width: 1080px)  and (-webkit-device-pixel-ratio: 1){
+        font-size: 40rem;
+        bottom: unset;
+        top: 3rem;
+        color: inherit;
+      }
+    }
+  }
+
+  .q-pa-md {
+    padding: 13rem 13rem !important;
+  }
+
+  .toggle_btn {
+    user-select: none;
+    position: relative;
+    width: 100%;
+    height: 32rem;
+    background: #f0e9e2;
+    border-radius: 50rem;
+    border: 2rem solid #c5b79d;
+    margin-top: 16rem;
+
+    .thumb {
+      z-index: 1;
+      position: absolute;
+      width: 124rem;
+      height: 24rem;
+      border-radius: 50rem;
+
+      .thumb_sign {
+        position: absolute;
+        left: 4rem;
+        top: 4rem;
+        width: 14rem;
+        height: 14rem;
+      }
+    }
+
+    .text_first,
+    .text_last {
+      z-index: 2;
+      background: rgba(0, 0, 0, 0);
+      color: #c5b79d;
+      margin: 2rem 4rem 0;
+      font-size: 14rem;
+      text-align: center;
+      // cursor: pointer;
+    }
+  }
+
+  .toggle_btn.off {
+    .text_first {
+      color: #fff;
+    }
+
+    .thumb {
+      border: 1rem solid #a69678;
+      background: #cfbfa4;
+      left: 2rem;
+
+      .thumb_sign {
+        background: url(https://yuanshen.site/imgs/con_img/icon_not.svg) no-repeat;
+        background-size: 100% 100%;
+      }
+    }
+  }
+
+  .toggle_btn.on {
+    .text_last {
+      color: #fff;
+    }
+
+    .thumb {
+      border: 1rem solid #21707f;
+      background: #30a3b9;
+      right: 2rem;
+
+      .thumb_sign {
+        background: url(https://yuanshen.site/imgs/con_img/icon_find.svg) no-repeat;
+        background-size: 100% 100%;
+      }
+    }
+  }
+
+  .close_btn {
+    position: absolute;
+    right: 15rem;
+    top: 15rem;
+    background: url(https://yuanshen.site/imgs/con_img/popClose.svg) no-repeat;
+    background-size: 100% 100%;
+    width: 20rem;
+    height: 20rem;
+    // cursor: pointer;
+  }
+}

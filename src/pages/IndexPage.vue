@@ -127,8 +127,11 @@ useMapBootstrap({
 </template>
 
 <style lang="scss">
-@use "../assets/css/map.scss" as *;
-@use "../assets/css/selector.scss" as *;
+@use "../assets/css/mapCanvas.scss" as *;
+@use "../assets/css/popupWindow.scss" as *;
+@use "../assets/css/mapControls.scss" as *;
+@use "../assets/css/areaSelector.scss" as *;
+@use "../assets/css/itemSelector.scss" as *;
 @use "../assets/css/areaComponent.scss" as *;
 .map_containor {
   position: relative;
