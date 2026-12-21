@@ -1,6 +1,7 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
-import { computed, onMounted, ref } from 'vue'
+import { useAuthStore } from 'src/stores/authStore'
+import { onMounted, ref } from 'vue'
 import {
   addGiteeGist,
   deleteGiteeGist,
@@ -8,7 +9,6 @@ import {
   getGiteeGist,
 } from '../service/giteeRequest'
 import { markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
-import { useMapStore } from '../stores/mapStore'
 import { createNotify } from '../utils/notify'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
 import { useMapCommands } from './mapCommands'
@@ -25,17 +25,14 @@ function pickSaveRows(gists: SaveGist[]): SaveGist[] {
 }
 
 /** 云端存档的查询、保存、冲突解决与读删除。 */
-export function useSaveData(emit: {
-  (event: 'loaded'): void
-}) {
+export function useSaveData() {
   const $q = useQuasar()
-  const mapStore = useMapStore()
+  const authStore = useAuthStore()
   const { applySaveData } = useMapCommands()
 
   const saveId = ref<string | null>('')
   const saveData = ref<SaveGist[]>([])
   const loading = ref(false)
-  const saveMarked = computed(() => mapStore.changeMark)
   const saveCompareWindow = ref(false)
   const localSave = ref<{ data: SaveGist | null, ts: number | null }>({ data: null, ts: null })
   const cloudSave = ref<{ data: SaveGist | null, ts: number | null }>({ data: null, ts: null })
@@ -168,7 +165,7 @@ export function useSaveData(emit: {
             localStorage.setItem(saveTimeKey, ts)
           }
           querySaves()
-          mapStore.changeMark = false
+          authStore.changeMark = false
         }
       })
       .catch((error) => {
@@ -213,7 +210,7 @@ export function useSaveData(emit: {
 
   // 读档：写保存锚点并把云端数据交给图层层应用到本地
   async function loadSave(data: SaveGist | { data: SaveGist }, skipConfirm = false) {
-    if (!skipConfirm && saveMarked.value) {
+    if (!skipConfirm && authStore.changeMark) {
       if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
         return
       }
@@ -227,7 +224,7 @@ export function useSaveData(emit: {
     const cloudData = res.data.find((item: SaveGist) => item.id == targetId)
     localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
     applySaveData(cloudData)
-    emit('loaded')
+    authStore.saveWindow = false
     createNotify('读取成功')
     loading.value = false
   }

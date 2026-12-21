@@ -1,5 +1,6 @@
 import type { PopupLayerData, PopupLayerEvent } from 'src/types'
 import { markedCountKey } from 'src/shared/storageKeys'
+import { useAuthStore } from 'src/stores/authStore'
 import { useMapStore } from 'src/stores/mapStore'
 import {
   layerMark,
@@ -20,6 +21,7 @@ export function usePopupLayer(
   },
 ) {
   const mapStore = useMapStore()
+  const authStore = useAuthStore()
 
   const layerData = ref<PopupLayerData>({
     markerTitle: '',
@@ -70,7 +72,7 @@ export function usePopupLayer(
     localStorage.setItem(markedCountKey, JSON.stringify([...mapStore.layerCount]))
 
     updateClusterByMarker(target as unknown as Parameters<typeof updateClusterByMarker>[0])
-    mapStore.changeMark = true
+    authStore.changeMark = true
   }
 
   function closeLayer() {

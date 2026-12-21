@@ -1,26 +1,14 @@
 <script setup lang="ts">
 import { openURL } from 'quasar'
 import { communityUrl, downloadClientUrl, feedbackUrl } from 'src/shared/siteUrls'
+import { useAuthStore } from 'src/stores/authStore'
 import { useExtraActions } from '../hooks/useExtraActions'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import SaveDialog from './SaveDialogs.vue'
 
-const {
-  isLogged,
-  saveWindow,
-  saveMarked,
-  checkLogState,
-  logOut,
-} = useGiteeAuth()
-const { showUa, showBottomSheet } = useExtraActions({
-  isLogged,
-  saveMarked,
-  checkLogState,
-})
-
-function handleLoaded() {
-  saveWindow.value = false
-}
+const authStore = useAuthStore()
+const { checkLogState } = useGiteeAuth()
+const { showUa, showBottomSheet } = useExtraActions({ checkLogState })
 </script>
 
 <template>
@@ -58,14 +46,14 @@ function handleLoaded() {
           size="64rem"
           font-size="64rem"
           text-color="white"
-          :icon="isLogged ? 'mdi-content-save' : 'mdi-account-outline'"
+          :icon="authStore.isLogged ? 'mdi-content-save' : 'mdi-account-outline'"
         >
-          <q-badge v-if="saveMarked" color="red" rounded floating />
+          <q-badge v-if="authStore.changeMark" color="red" rounded floating />
         </q-avatar>
-        <q-tooltip v-if="!isLogged">
+        <q-tooltip v-if="!authStore.isLogged">
           登录
         </q-tooltip>
-        <q-tooltip v-else-if="!saveMarked">
+        <q-tooltip v-else-if="!authStore.changeMark">
           存档
         </q-tooltip>
         <q-tooltip v-else>
@@ -89,9 +77,9 @@ function handleLoaded() {
       </div>
     </div>
 
-    <q-dialog v-model="saveWindow">
+    <q-dialog v-model="authStore.saveWindow">
       <div style="max-width: 100vw; max-height: 80vh">
-        <SaveDialog @loaded="handleLoaded" @logout="logOut" />
+        <SaveDialog />
       </div>
     </q-dialog>
   </div>

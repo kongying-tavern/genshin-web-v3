@@ -1,4 +1,3 @@
-import type { ComputedRef, Ref } from 'vue'
 import _ from 'lodash'
 import { openURL, useQuasar } from 'quasar'
 import {
@@ -6,17 +5,17 @@ import {
   downloadClientUrl,
   feedbackUrl,
 } from 'src/shared/siteUrls'
+import { useAuthStore } from 'src/stores/authStore'
 import { computed } from 'vue'
 
 interface ExtraActionsDeps {
-  isLogged: ComputedRef<boolean>
-  saveMarked: Ref<boolean>
   checkLogState: () => void
 }
 
 /** 功能菜单、UA 调试与设备形态判断。 */
 export function useExtraActions(deps: ExtraActionsDeps) {
   const $q = useQuasar()
+  const authStore = useAuthStore()
   const isDesk = computed(() => !!$q.platform.is.desktop)
 
   function showUa() {
@@ -56,10 +55,10 @@ export function useExtraActions(deps: ExtraActionsDeps) {
       },
       {
         label: () => {
-          if (!deps.isLogged.value) {
+          if (!authStore.isLogged) {
             return '登录'
           }
-          else if (!deps.saveMarked.value) {
+          else if (!authStore.changeMark) {
             return '存档'
           }
           else {
@@ -67,7 +66,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
           }
         },
         icon: () =>
-          deps.isLogged.value ? 'mdi-content-save' : 'mdi-account-outline',
+          authStore.isLogged ? 'mdi-content-save' : 'mdi-account-outline',
         id: 'save',
         executor: () => {
           deps.checkLogState()
