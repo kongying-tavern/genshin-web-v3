@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
-import { ensureVisitorToken } from 'src/service/userRequest'
+import { ensureVisitorToken } from 'src/service/visitorRequest'
 import { mapPluginConfig } from 'src/shared/mapConfig'
 import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'

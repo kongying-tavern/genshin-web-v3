@@ -5,7 +5,7 @@ import {
   createWebHashHistory,
   createWebHistory,
 } from 'vue-router'
-import { ensureVisitorToken } from '../service/userRequest'
+import { ensureVisitorToken } from '../service/visitorRequest'
 import { trackPageview } from '../utils/analytics'
 import routes from './routes'
 /*

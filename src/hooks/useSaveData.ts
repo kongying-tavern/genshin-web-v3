@@ -5,7 +5,7 @@ import {
   deleteGiteeGist,
   editGiteeGist,
   getGiteeGist,
-} from '../service/userRequest'
+} from '../service/giteeRequest'
 import { markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { useMapStore } from '../stores/mapStore'
 import { createNotify } from '../utils/notify'

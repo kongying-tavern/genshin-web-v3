@@ -1,5 +1,5 @@
 import { useQuasar } from 'quasar'
-import { getGiteeToken, refreshGiteeToken } from 'src/service/userRequest'
+import { getGiteeToken, refreshGiteeToken } from 'src/service/giteeRequest'
 import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useMapStore } from 'src/stores/mapStore'
