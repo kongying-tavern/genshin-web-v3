@@ -61,3 +61,13 @@ export interface PluginConfig {
   extra?: string[]
   [key: string]: any
 }
+
+/** Leaflet popupopen 事件对象，opt 为点位携带的业务数据 */
+export interface PopupLayerEvent {
+  target: {
+    options: {
+      data: Record<string, any>
+      icon: { options: { teleport?: boolean } }
+    }
+  }
+}

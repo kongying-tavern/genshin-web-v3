@@ -1,19 +1,11 @@
 <!-- 点击地图上的点位的弹窗 -->
 <script setup lang="ts">
+import type { PopupLayerEvent } from 'src/types'
 import { openURL } from 'quasar'
 import { noImageUrl } from 'src/shared/imageUrls'
 import { rythmAranaIsSupported, rythmAranaPlay } from 'src/utils/rythmArana'
 import { ttsIsPlaying, ttsIsSupported, ttsSpeechPlay } from 'src/utils/tts'
 import { usePopupLayer } from '../hooks/usePopupLayer'
-
-interface PopupLayerEvent {
-  target: {
-    options: {
-      data: Record<string, any>
-      icon: { options: { teleport?: boolean } }
-    }
-  }
-}
 
 const props = defineProps<{ layer: PopupLayerEvent }>()
 const emit = defineEmits<{
