@@ -3,7 +3,7 @@
 import {
   easterEggMotionClass,
   easterEggMotionDom,
-} from 'src/hooks/useEasterEgg'
+} from 'src/shared/easterEggState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useAreaSelection } from '../hooks/useAreaSelection'
 
