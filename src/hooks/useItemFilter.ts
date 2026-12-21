@@ -10,7 +10,7 @@ import { defaultIconUrl } from 'src/shared/imageUrls'
 import { mapSelectedItems } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
-import { showNonOfficialMsg } from 'src/utils/clientEnv'
+import { showNonOfficialMsg } from 'src/utils/clientNotice'
 import { clearLayers } from 'src/utils/mapRenderer'
 import { onMounted, ref, watch } from 'vue'
 

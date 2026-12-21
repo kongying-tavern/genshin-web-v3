@@ -8,7 +8,7 @@ import {
 let configPromise = null
 
 /** 加载地图配置（只加载一次，所有调用方共享同一个 promise）。 */
-export function mapLoadConfig() {
+export function loadMapConfig() {
   // 首次启动时 queryArea 可能早于配置返回，地区 watcher 会复用这里的
   // promise 等待配置就绪，避免在 mapTilesConfig 为空时创建地图。
   if (!configPromise) {

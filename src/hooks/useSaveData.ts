@@ -8,7 +8,7 @@ import {
 } from '../service/userRequest'
 import { giteeUserCodeKey, markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { useMapStore } from '../stores/mapStore'
-import { createNotify } from '../utils/common'
+import { createNotify } from '../utils/notify'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
 
 /** 云端存档的查询、保存、冲突解决与读删除。 */

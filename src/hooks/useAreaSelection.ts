@@ -2,7 +2,7 @@ import type { AreaItem } from 'src/types'
 import { useEasterEgg } from 'src/hooks/useEasterEgg'
 import { queryArea } from 'src/service/baseRequest'
 import { useAreaStore } from 'src/stores/areaStore'
-import { showNonOfficialMsg } from 'src/utils/clientEnv'
+import { showNonOfficialMsg } from 'src/utils/clientNotice'
 import { onMounted, ref } from 'vue'
 
 /** 地区与子地区的选择、显隐切换。 */

@@ -1,5 +1,5 @@
 import { onKeyUp } from '@vueuse/core'
-import { createNotify } from 'src/utils/common'
+import { createNotify } from 'src/utils/notify'
 import { ref } from 'vue'
 
 /** 彩蛋状态在模块级共享，area 的派生计算与选择器组件都要读取。 */

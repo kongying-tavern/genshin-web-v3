@@ -15,7 +15,7 @@ import {
   layerRegister,
   subGroupRegister,
 } from 'src/utils/mapLayer'
-import { isMarkedLayer } from 'src/utils/markedStorage'
+import { isMarkedLayer } from 'src/utils/storage'
 import { ref } from 'vue'
 import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 

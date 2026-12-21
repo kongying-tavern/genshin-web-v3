@@ -3,7 +3,8 @@ import { Cookies } from 'quasar'
 import { devClientId, devClientSecret, devRedirectUrl, giteeGistApiUrl, giteeTokenUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { clientList } from '../shared/clientKeys'
 import { giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey, tokenExpireKey, userTokenKey } from '../shared/storageKeys'
-import { createNotify, getStorage } from '../utils/common'
+import { createNotify } from '../utils/notify'
+import { getStorage } from '../utils/storage'
 
 const isToyBuild = process.env.TOY_BUILD === 'true'
 

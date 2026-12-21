@@ -5,9 +5,9 @@ import { mapPluginConfig } from 'src/shared/mapConfig'
 import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
-import { setStorage } from 'src/utils/common'
-import { mapLoadConfig } from 'src/utils/mapConfigLoader'
+import { loadMapConfig } from 'src/utils/mapConfigLoader'
 import { drawMap } from 'src/utils/mapRenderer'
+import { setStorage } from 'src/utils/storage'
 import { createUrlTargetController } from 'src/utils/urlTarget'
 import { onMounted, watch } from 'vue'
 import { giteeUserCodeKey, markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
@@ -58,7 +58,7 @@ export function useMapBootstrap(options: {
       },
     })
     urlTarget.apply(route.query)
-    mapLoadConfig().then(() => {
+    loadMapConfig().then(() => {
       drawMap()
       mapLayer.initChestGroup()
       initMarkedStorage()
@@ -88,7 +88,7 @@ export function useMapBootstrap(options: {
   watch(() => areaStore.selectedChildArea, (val, oldval) => {
     // 首次启动时 queryArea 可能早于配置接口返回，此时 mapTilesConfig
     // 仍为空，直接 drawMap 会抛错。等配置就绪后再建图，并取最新地区。
-    mapLoadConfig().then(() => {
+    loadMapConfig().then(() => {
       const area = areaStore.selectedChildArea || val
       const pluginConfig = (mapPluginConfig.value || {})[area?.code]
       const pluginExtra = (pluginConfig as any)?.extra || []
