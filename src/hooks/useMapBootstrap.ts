@@ -3,11 +3,10 @@ import type { ChangeItem, PluginConfig, PopupLayerEvent } from 'src/types'
 import type { Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
-import { mapPluginConfig } from 'src/shared/mapConfig'
 import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
+import { useConfigStore } from 'src/stores/configStore'
 import { useMapStore } from 'src/stores/mapStore'
-import { loadMapConfig } from 'src/utils/mapConfigLoader'
 import { drawMap } from 'src/utils/mapRenderer'
 import { onMounted, watch } from 'vue'
 import { markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
@@ -42,6 +41,7 @@ export function useMapBootstrap(options: {
   const { mapLayer, popup, windowRef, route } = options
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
+  const configStore = useConfigStore()
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
   const urlTarget = useUrlTarget({
@@ -52,8 +52,8 @@ export function useMapBootstrap(options: {
 
   onMounted(() => {
     urlTarget.apply(route.query)
-    loadMapConfig().then(() => {
-      drawMap()
+    configStore.load().then(() => {
+      drawMap(configStore.tiles)
       mapLayer.initChestGroup()
       initMarkedStorage()
       mapLayer.opacitySwitch()
@@ -68,16 +68,16 @@ export function useMapBootstrap(options: {
   })
 
   watch(() => areaStore.selectedChildArea, (val, oldval) => {
-    // 首次启动时 queryArea 可能早于配置接口返回，此时 mapTilesConfig
+    // 首次启动时 queryArea 可能早于配置接口返回，此时 tiles 配置
     // 仍为空，直接 drawMap 会抛错。等配置就绪后再建图，并取最新地区。
-    loadMapConfig().then(() => {
+    configStore.load().then(() => {
       const area = areaStore.selectedChildArea || val
       const areaCode = area?.code || ''
-      const pluginConfig = (mapPluginConfig.value || {})[areaCode]
+      const pluginConfig = configStore.plugins[areaCode]
       const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
       mapLayer.undergroundShow.value = pluginExtra.includes('underground')
 
-      const { redrawMap } = drawMap(areaCode)
+      const { redrawMap } = drawMap(configStore.tiles, areaCode)
       if (redrawMap) {
         // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
         mapStore.selectedItemList = []

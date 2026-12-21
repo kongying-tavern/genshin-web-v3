@@ -1,9 +1,9 @@
 import type { ImageOverlay, LatLngBoundsExpression, Layer, PolylineOptions } from 'leaflet'
 import type { AreaItem } from 'src/types'
 import _ from 'lodash'
-import { mapPluginConfig } from 'src/shared/mapConfig'
 import { map, mapBounds, mapOptions } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
+import { useConfigStore } from 'src/stores/configStore'
 import {
   addMapOverlay,
   addMapPolygon,
@@ -27,6 +27,7 @@ interface OverlaySelectable {
 /** 分层遮罩的配置派生、选择与渲染。 */
 export function useOverlay(getArea: () => Partial<AreaItem>) {
   const areaStore = useAreaStore()
+  const configStore = useConfigStore()
   const area = computed(() => getArea())
 
   const lodashTemplateOptions = {
@@ -35,7 +36,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
 
   const overlayConfig = computed(() => {
     const areaCode = area.value.code || ''
-    const config = getMapPluginConfig(areaCode)
+    const config = getMapPluginConfig(configStore.plugins, areaCode)
     return config
   })
 
@@ -75,10 +76,10 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
   const overlayBaseConfig = computed(() => {
     const overlayConfigList: Array<{ area: Partial<AreaItem>, overlays: OverlaySelectable[] }> = []
 
-    for (const configAreaCode in mapPluginConfig.value) {
+    for (const configAreaCode in configStore.plugins) {
       const overlayList: OverlaySelectable[] = []
 
-      const { tilesConfig } = createMapConfig(configAreaCode)
+      const { tilesConfig } = createMapConfig(configStore.tiles, configAreaCode)
       const configTilesCode = tilesConfig.code || ''
       // 如果底图不一致则不添加数据
       if (configTilesCode !== overlayCode.value) {
@@ -86,7 +87,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
       }
 
       const configAreaData = areaStore.areaMapCode[configAreaCode] || {}
-      const configPluginConfig = getMapPluginConfig(configAreaCode)
+      const configPluginConfig = getMapPluginConfig(configStore.plugins, configAreaCode)
       const configOverlay = Boolean(configPluginConfig.overlay)
       const configOptions = configOverlay
         ? configPluginConfig?.overlayConfig || {}

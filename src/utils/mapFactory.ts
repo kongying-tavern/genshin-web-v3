@@ -2,9 +2,9 @@
 
 // 地图初始化
 import type { LatLng, Point } from 'leaflet'
+import type { PluginConfig, TilesConfig } from 'src/types'
 import * as L from 'leaflet'
 import _ from 'lodash'
-import { mapPluginConfig, mapTilesConfig } from 'src/shared/mapConfig'
 import { tileUrlPrefix } from 'src/shared/mapEndpoints'
 import { mapDom } from 'src/shared/mapState'
 import {
@@ -17,8 +17,8 @@ import {
 import 'leaflet/dist/leaflet.css'
 
 // 初始化地图中心和地图尺寸
-function getMapPluginConfig(areaCode = '') {
-  return mapPluginConfig.value[areaCode] || {}
+function getMapPluginConfig(plugins: Record<string, PluginConfig>, areaCode = '') {
+  return plugins[areaCode] || {}
 }
 
 /** createMapConfig 归一后必定带值的瓦片配置。 */
@@ -72,7 +72,7 @@ function createMapLayer(
   return tiles
 }
 
-function createMapConfig(areaConfigCode = '') {
+function createMapConfig(tilesConfigMap: Record<string, TilesConfig>, areaConfigCode = '') {
   const tilesConfigDefault = {
     center: [3568, 6286],
     size: [12288, 15360],
@@ -82,20 +82,20 @@ function createMapConfig(areaConfigCode = '') {
 
   // 获取基础配置
   let tilesKey = ''
-  if (mapTilesConfig.value[areaConfigCode]) {
+  if (tilesConfigMap[areaConfigCode]) {
     tilesKey = areaConfigCode
   }
-  else if (mapTilesConfig.value['提瓦特-base0']) {
+  else if (tilesConfigMap['提瓦特-base0']) {
     tilesKey = '提瓦特-base0'
   }
-  const tilesConfig = mapTilesConfig.value[tilesKey] || {}
+  const tilesConfig = tilesConfigMap[tilesKey] || {}
 
   // 继承配置
   const tilesExtendName = tilesConfig.extend || ''
   const resolvedConfig = _.defaultsDeep(
     {},
     tilesConfig,
-    mapTilesConfig.value[tilesExtendName] || {},
+    tilesConfigMap[tilesExtendName] || {},
     tilesConfigDefault,
   ) as ResolvedTilesConfig
 
@@ -106,8 +106,8 @@ function createMapConfig(areaConfigCode = '') {
   }
 }
 
-function createMapTiles(areaConfigCode = '') {
-  const { tilesConfig } = createMapConfig(areaConfigCode)
+function createMapTiles(tilesConfigMap: Record<string, TilesConfig>, areaConfigCode = '') {
+  const { tilesConfig } = createMapConfig(tilesConfigMap, areaConfigCode)
 
   const areaCode = tilesConfig.code
   if (!areaCode) {

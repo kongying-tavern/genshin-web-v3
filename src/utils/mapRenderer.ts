@@ -1,4 +1,5 @@
 import type { Layer, MapOptions as LeafletMapOptions } from 'leaflet'
+import type { TilesConfig } from 'src/types'
 import {
   map,
   mapBounds,
@@ -9,8 +10,8 @@ import {
 import { createMap, createMapTiles } from './mapFactory'
 
 /** 按地区绘制/重绘地图，返回是否需要重建图层。 */
-export function drawMap(areaCode = '提瓦特-base0') {
-  const mapConfig = createMapTiles(areaCode)
+export function drawMap(tilesConfigMap: Record<string, TilesConfig>, areaCode = '提瓦特-base0') {
+  const mapConfig = createMapTiles(tilesConfigMap, areaCode)
   // 配置尚未加载完成时 createMapTiles 返回 undefined，此时不能继续解引用，
   // 否则会抛 "Cannot read properties of undefined (reading 'tiles')" 中断初始化。
   if (!mapConfig) {

@@ -16,6 +16,14 @@ export interface WebMapConfig {
   [key: string]: unknown
 }
 
+/** 地图配置接口返回的完整结构 */
+export interface WebAppConfig {
+  webMap?: WebMapConfig
+  tiles?: Record<string, TilesConfig>
+  plugins?: Record<string, PluginConfig>
+  [key: string]: unknown
+}
+
 /** 地图瓦片配置（webapp.json 的 tiles 段） */
 export interface TilesConfig {
   code?: string

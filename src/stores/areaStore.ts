@@ -1,10 +1,11 @@
 import type { AreaItem } from 'src/types'
 import _ from 'lodash'
 import { defineStore } from 'pinia'
-import { mapWebConfig } from 'src/shared/mapConfig'
+import { useConfigStore } from 'src/stores/configStore'
 import { computed, ref } from 'vue'
 
 export const useAreaStore = defineStore('area', () => {
+  const configStore = useConfigStore()
   const areaList = ref<AreaItem[]>([])
   const selectedArea = ref('')
   const selectedTopArea = ref<Partial<AreaItem>>({})
@@ -16,7 +17,7 @@ export const useAreaStore = defineStore('area', () => {
   const areaGroup = computed(() =>
     _.chain(areaList.value)
       .filter((v) => {
-        const blockAreas = mapWebConfig.value?.blockArea || []
+        const blockAreas = configStore.webMap.blockArea || []
         return !blockAreas.includes(v.code)
       })
       .groupBy('parentId')
