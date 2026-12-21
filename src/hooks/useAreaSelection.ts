@@ -1,4 +1,5 @@
 import type { AreaItem } from 'src/types'
+import type { Ref } from 'vue'
 import { useEasterEgg } from 'src/hooks/useEasterEgg'
 import { queryArea } from 'src/service/baseRequest'
 import { useAreaStore } from 'src/stores/areaStore'
@@ -6,7 +7,7 @@ import { onMounted, ref } from 'vue'
 import { useClientNotice } from './useClientNotice'
 
 /** 地区与子地区的选择、显隐切换。 */
-export function useAreaSelection() {
+export function useAreaSelection(motionDom: Ref<HTMLElement | null>) {
   const areaStore = useAreaStore()
   const { showNotice } = useClientNotice()
 
@@ -14,7 +15,7 @@ export function useAreaSelection() {
   const childAreaShow = ref(true)
   const childAreaHide = ref(false)
 
-  useEasterEgg()
+  const { easterEggMotionClass } = useEasterEgg(motionDom)
 
   onMounted(() => {
     // 查询地区信息
@@ -47,7 +48,7 @@ export function useAreaSelection() {
       resetChild = false
     }
     areaStore.selectedTopArea = area
-    areaStore.selectedArea = area.name
+    areaStore.selectedArea = area.name ?? ''
     if (resetChild) {
       areaStore.selectedChildArea = areaStore.areaFirstChild
     }
@@ -83,6 +84,7 @@ export function useAreaSelection() {
     areaSelectorShow,
     childAreaShow,
     childAreaHide,
+    easterEggMotionClass,
     switchAreaShow,
     changeArea,
     changeChildArea,

@@ -1,10 +1,7 @@
 <!-- 地区选择器 -->
 <script setup lang="ts">
-import {
-  easterEggMotionClass,
-  easterEggMotionDom,
-} from 'src/shared/easterEggState'
 import { useAreaStore } from 'src/stores/areaStore'
+import { useTemplateRef } from 'vue'
 import { useAreaMount } from '../hooks/areaMount'
 import { useAreaSelection } from '../hooks/useAreaSelection'
 
@@ -12,16 +9,20 @@ const areaStore = useAreaStore()
 const areaMountRef = useAreaMount()
 const baseUrl = import.meta.env.BASE_URL
 
+// 秘笈动画节点由本组件持有，再交给彩蛋 hook 绑定动画结束事件
+const easterEggMotionDom = useTemplateRef<HTMLElement>('easterEggMotionDom')
+
 const {
   areaSelectorShow,
   childAreaShow,
   childAreaHide,
+  easterEggMotionClass,
   switchAreaShow,
   changeArea,
   changeChildArea,
   checkChildArea,
   getCssCode,
-} = useAreaSelection()
+} = useAreaSelection(easterEggMotionDom)
 </script>
 
 <template>

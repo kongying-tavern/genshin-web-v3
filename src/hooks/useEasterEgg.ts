@@ -1,11 +1,8 @@
+import type { Ref } from 'vue'
 import { onKeyUp } from '@vueuse/core'
-import {
-  easterEggMode,
-  easterEggMotionClass,
-  easterEggMotionDom,
-  easterEggSequence,
-} from 'src/shared/easterEggState'
+import { easterEggMode } from 'src/shared/easterEggState'
 import { createNotify } from 'src/utils/notify'
+import { ref } from 'vue'
 
 const easterEggKeyAllow = [
   'ArrowLeft',
@@ -15,7 +12,7 @@ const easterEggKeyAllow = [
   'KeyA',
   'KeyB',
 ]
-const easterEggKeyClass = {
+const easterEggKeyClass: Record<string, string> = {
   ArrowLeft: 'key_arrow_left',
   ArrowRight: 'key_arrow_right',
   ArrowUp: 'key_arrow_up',
@@ -68,21 +65,21 @@ const easterEggOffSeq = [
 const easterEggOffSeqLen = easterEggOffSeq.length
 const easterEggOffSeqStr = easterEggOffSeq.join('|')
 
-function easterEggMotionHandler() {
-  easterEggMotionClass.value = []
-}
+/** 秘笈按键序列与动画样式，属于地区选择器的组件私有状态。 */
+export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
+  const easterEggSequence = ref<string[]>([])
+  const easterEggMotionClass = ref<string[]>([])
 
-/** 绑定秘笈按键监听，需在组件 setup 中调用。状态见 shared/easterEggState。 */
-export function useEasterEgg() {
+  function easterEggMotionHandler() {
+    easterEggMotionClass.value = []
+  }
+
   onKeyUp(true, (e) => {
-    easterEggMotionDom.value.removeEventListener(
-      'animationend',
-      easterEggMotionHandler,
-    )
-    easterEggMotionDom.value.addEventListener(
-      'animationend',
-      easterEggMotionHandler,
-    )
+    const dom = motionDom.value
+    if (dom) {
+      dom.removeEventListener('animationend', easterEggMotionHandler)
+      dom.addEventListener('animationend', easterEggMotionHandler)
+    }
 
     const code = e.code || ''
     if (easterEggKeyIgnore.includes(code)) {
@@ -124,4 +121,6 @@ export function useEasterEgg() {
       easterEggSequence.value = []
     }
   })
+
+  return { easterEggMotionClass }
 }
