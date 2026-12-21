@@ -18,8 +18,8 @@ function pickSaveRows(gists: SaveGist[]): SaveGist[] {
   return gists
     .filter(gist => gist.files.Data_KYJG != undefined)
     .map((gist) => {
-      gist.created_at_ts = toUnixSeconds(gist.created_at)
-      gist.updated_at_ts = toUnixSeconds(gist.updated_at)
+      gist.created_at_ts = toUnixSeconds(gist.created_at) ?? undefined
+      gist.updated_at_ts = toUnixSeconds(gist.updated_at) ?? undefined
       return gist
     })
 }
@@ -109,10 +109,10 @@ export function useSaveData(emit: {
     switch (index) {
       case 1:
         if (confirm('你确定要使用本地存档吗')) {
-          localStorage.setItem(
-            saveIdKey,
-            localSave.value.data.id,
-          )
+          const localData = localSave.value.data
+          if (localData) {
+            localStorage.setItem(saveIdKey, localData.id)
+          }
           if (localSave.value.ts != null) {
             localStorage.setItem(
               saveTimeKey,
@@ -124,7 +124,10 @@ export function useSaveData(emit: {
         break
       case 2:
         if (confirm('你确定要使用云端存档吗')) {
-          loadSave({ data: cloudSave.value.data }, true)
+          const cloudData = cloudSave.value.data
+          if (cloudData) {
+            loadSave({ data: cloudData }, true)
+          }
         }
         break
     }
@@ -132,6 +135,9 @@ export function useSaveData(emit: {
   }
 
   function submitData() {
+    if (saveId.value == null) {
+      return
+    }
     loading.value = true
     const markedLayers = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
     const markedTimelayers = JSON.parse(
@@ -265,7 +271,7 @@ export function useSaveData(emit: {
                 localStorage.getItem(markedTimeLayersKey) || '[]',
               )
               const updateData = {
-                id: saveId.value,
+                id: saveId.value ?? '',
                 files: {
                   Data_KYJG: {
                     content: JSON.stringify(markedLayers),

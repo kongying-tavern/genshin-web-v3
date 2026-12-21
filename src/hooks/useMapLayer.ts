@@ -1,4 +1,5 @@
 import type { ChangeItem } from 'src/types'
+import type { TypedMarker } from 'src/utils/mapLayer'
 import type { Ref } from 'vue'
 import type { SavePayload } from './mapCommands'
 import type { useMapPopup } from './useMapPopup'
@@ -17,7 +18,11 @@ import {
   layerRegister,
   subGroupRegister,
 } from 'src/utils/mapLayer'
-import { isMarkedLayer } from 'src/utils/storage'
+import {
+  getMarkedLayers,
+  isMarkedLayer,
+  setMarkedLayers,
+} from 'src/utils/storage'
 import { ref } from 'vue'
 import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
@@ -37,7 +42,7 @@ export function useMapLayer(options: {
   const undergroundShow = ref(false)
 
   // 非响应式运行时对象
-  let teleportGroup: L.LayerGroup | null = null
+  let teleportGroup: L.LayerGroup | undefined
   const teleportMap = new Map<string, L.LayerGroup>()
   let chestGroup: L.LayerGroup
 
@@ -47,10 +52,11 @@ export function useMapLayer(options: {
 
   // 切换点位的显隐
   function switchLayerGroup(value: ChangeItem) {
+    const typeIds = value.item.typeIdList ?? []
     // 添加点位组
     if (value.type == 1) {
       // 如果没有点位缓存，则请求点位信息
-      if (!mapLayerMap.value?.has(value.item.id)) {
+      if (!mapLayerMap.value.has(value.item.id)) {
         loading.value = true
         queryItemLayerInfoList({
           typeIdList: [],
@@ -59,11 +65,8 @@ export function useMapLayer(options: {
           getBeta: 0,
         }).then((res) => {
           const iconUrl = getItemIcon(value.item)
-          let layerGroup
-          if (
-            value.item.typeIdList.includes(10)
-            || value.item.typeIdList.includes(11)
-          ) {
+          let layerGroup: L.LayerGroup
+          if (typeIds.includes(10) || typeIds.includes(11)) {
             layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
           }
           else {
@@ -71,62 +74,71 @@ export function useMapLayer(options: {
           }
           // 为每个点位绑定点击时弹出弹窗函数
           layerGroup.eachLayer((layer) => {
-            layer.bindPopup(windowRef.value, {
+            const marker = layer as TypedMarker
+            marker.bindPopup(windowRef.value as HTMLElement, {
               offset: L.point(0, -35),
             })
-            layer.on({
+            marker.on({
               popupopen: (e) => {
                 popup.openPopup(e, layerGroup)
               },
             })
             // 检测点位是否已被标记，若标记则为该点位着色
-            const layerId = layer.options.data.id
-            if (isMarkedLayer(layerId)) {
-              layerMark(layer)
+            const layerId = marker.options.data?.id
+            if (layerId != null && isMarkedLayer(layerId)) {
+              layerMark(marker)
             }
           })
           map.value?.addLayer(layerGroup)
-          mapLayerMap.value?.set(value.item.id, layerGroup)
+          mapLayerMap.value.set(value.item.id, layerGroup as L.LayerGroup)
           loading.value = false
         })
         // 否则使用缓存，直接从点位组 map 对象中调取对应的点位组
       }
       else {
-        const layerGroup = mapLayerMap.value?.get(value.item.id)
-        layerGroup.eachLayer((layer) => {
-          layerMark(layer, 'on')
-          const layerId = layer.options.data.id
-          if (isMarkedLayer(layerId)) {
-            layerMark(layer)
+        const layerGroup = mapLayerMap.value.get(value.item.id)
+        layerGroup?.eachLayer((layer) => {
+          const marker = layer as TypedMarker
+          layerMark(marker, 'on')
+          const layerId = marker.options.data?.id
+          if (layerId != null && isMarkedLayer(layerId)) {
+            layerMark(marker)
           }
         })
-        map.value?.addLayer(layerGroup)
+        if (layerGroup) {
+          map.value?.addLayer(layerGroup as unknown as L.Layer)
+        }
       }
       // 移除点位组
     }
     else {
-      const layerGroup = mapLayerMap.value?.get(value.item.id)
-      map.value?.removeLayer(layerGroup)
+      const layerGroup = mapLayerMap.value.get(value.item.id)
+      if (layerGroup) {
+        map.value?.removeLayer(layerGroup as unknown as L.Layer)
+      }
     }
   }
 
   // 刷新点位的状态
   function refreshLayerGroup() {
     loading.value = true
-    for (const i of mapLayerMap.value?.keys()) {
+    for (const i of mapLayerMap.value.keys()) {
       if (
         mapStore.selectedItemList.find(item => item.id == i)
         != undefined
       ) {
-        const layerGroup = mapLayerMap.value?.get(i)
-        layerGroup.eachLayer((layer) => {
-          layerMark(layer, 'on')
-          const layerId = layer.options.data.id
-          if (isMarkedLayer(layerId)) {
-            layerMark(layer)
+        const layerGroup = mapLayerMap.value.get(i)
+        layerGroup?.eachLayer((layer) => {
+          const marker = layer as TypedMarker
+          layerMark(marker, 'on')
+          const layerId = marker.options.data?.id
+          if (layerId != null && isMarkedLayer(layerId)) {
+            layerMark(marker)
           }
         })
-        map.value?.addLayer(mapLayerMap.value?.get(i))
+        if (layerGroup) {
+          map.value?.addLayer(layerGroup as unknown as L.Layer)
+        }
       }
     }
     loading.value = false
@@ -135,9 +147,9 @@ export function useMapLayer(options: {
   // 点位的计数功能
   function markCount() {
     if (localStorage.getItem(markedLayersKey) != null) {
-      const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
+      const arr = getMarkedLayers()
       queryItemLayerById({
-        markerIdList: arr || [],
+        markerIdList: arr,
       }).then((res) => {
         for (const i of res.data.data) {
           for (const j of i.itemList) {
@@ -210,10 +222,11 @@ export function useMapLayer(options: {
           }
         }
         layerGroup.eachLayer((layer) => {
-          layer.bindPopup(windowRef.value, {
+          const marker = layer as TypedMarker
+          marker.bindPopup(windowRef.value as HTMLElement, {
             offset: L.point(0, 7),
           })
-          layer.on({
+          marker.on({
             popupopen: (e) => {
               popup.openPopup(e, layerGroup)
             },
@@ -229,11 +242,15 @@ export function useMapLayer(options: {
       })
     }
     else {
-      map.value?.removeLayer(teleportGroup)
+      if (teleportGroup) {
+        map.value?.removeLayer(teleportGroup)
+      }
       teleportGroup = teleportMap.get(
         `${areaStore.selectedChildArea.name}`,
       )
-      map.value?.addLayer(teleportGroup)
+      if (teleportGroup) {
+        map.value?.addLayer(teleportGroup)
+      }
     }
   }
 
@@ -243,17 +260,15 @@ export function useMapLayer(options: {
     if (teleportState.value) {
       teleportLayerInit()
     }
-    else {
+    else if (teleportGroup) {
       map.value?.removeLayer(teleportGroup)
     }
   }
 
   // 应用读档数据：合并标记点位、刷新图层与计数
   function applySaveData(data: SavePayload) {
-    localStorage.setItem(markedLayersKey, JSON.stringify([]))
-    const localData = new Set(
-      JSON.parse(localStorage.getItem(markedLayersKey) || '[]'),
-    )
+    setMarkedLayers([])
+    const localData = new Set(getMarkedLayers())
     let saveData = JSON.parse(data.files.Data_KYJG.content)
     for (const i in saveData) {
       saveData[i] = parseInt(saveData[i])
@@ -263,7 +278,7 @@ export function useMapLayer(options: {
       ...localData,
       ...saveData,
     ]))
-    localStorage.setItem(markedLayersKey, JSON.stringify(newData))
+    setMarkedLayers(newData)
     refreshLayerGroup()
     localStorage.setItem(markedCountKey, JSON.stringify([]))
     mapStore.layerCount = new Map()
@@ -326,7 +341,7 @@ export function useMapLayer(options: {
         return radius
       },
       iconUrl: clusterIconUrl,
-    }).addTo(map.value)
+    }).addTo(map.value as L.Map)
   }
 
   function getChestGroup() {

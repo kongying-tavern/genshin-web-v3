@@ -1,3 +1,4 @@
+import type { Layer, MapOptions as LeafletMapOptions } from 'leaflet'
 import {
   map,
   mapBounds,
@@ -5,7 +6,6 @@ import {
   mapOptions,
   mapTiles,
 } from 'src/shared/mapState'
-import { useMapStore } from 'src/stores/mapStore'
 import { createMap, createMapTiles } from './mapFactory'
 
 /** 按地区绘制/重绘地图，返回是否需要重建图层。 */
@@ -31,8 +31,10 @@ export function drawMap(areaCode = '提瓦特-base0') {
     // 同一张底图，只需要切换视图
     const center = tilesConfig.settings?.center
     const zoom = tilesConfig.settings?.zoom
-    if (center) {
-      map.value?.flyTo(center, zoom)
+    if (Array.isArray(center) && center.length === 2) {
+      map.value?.flyTo(center as [number, number], typeof zoom === 'number'
+        ? zoom
+        : undefined)
       mapBounds.value = mapMaxBounds
     }
     redrawMap = false
@@ -41,11 +43,10 @@ export function drawMap(areaCode = '提瓦特-base0') {
     // 不同底图，需要重绘地图
     clearLayers()
     removeMap()
-    const { map: mapInstance, tiles: tilesInstance } = createMap(mapSettings, tiles)
+    const { map: mapInstance, tiles: tilesInstance } = createMap(mapSettings as unknown as LeafletMapOptions, tiles)
     mapTiles.value = tilesInstance
     map.value = mapInstance
     mapBounds.value = mapMaxBounds
-    clearSelectedItems()
     redrawMap = true
   }
 
@@ -60,12 +61,7 @@ export function removeMap() {
 
 /** 移除所有已挂载的图层。 */
 export function clearLayers() {
-  for (const i of mapLayerMap.value?.values()) {
-    map.value?.removeLayer(i)
+  for (const i of mapLayerMap.value.values()) {
+    map.value?.removeLayer(i as unknown as Layer)
   }
-}
-
-/** 清空已选择的物品。 */
-export function clearSelectedItems() {
-  useMapStore().selectedItemList = []
 }
