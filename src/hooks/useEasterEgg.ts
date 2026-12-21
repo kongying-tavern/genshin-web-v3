@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { onKeyUp } from '@vueuse/core'
-import { easterEggMode } from 'src/shared/easterEggState'
+import { useAreaStore } from 'src/stores/areaStore'
 import { createNotify } from 'src/utils/notify'
 import { ref } from 'vue'
 
@@ -67,6 +67,7 @@ const easterEggOffSeqStr = easterEggOffSeq.join('|')
 
 /** 秘笈按键序列与动画样式，属于地区选择器的组件私有状态。 */
 export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
+  const areaStore = useAreaStore()
   const easterEggSequence = ref<string[]>([])
   const easterEggMotionClass = ref<string[]>([])
 
@@ -103,10 +104,10 @@ export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
       && easterEggSequence.value.slice(-easterEggOnSeqLen).join('|')
       === easterEggOnSeqStr
     ) {
-      if (!easterEggMode.value) {
+      if (!areaStore.easterEggMode) {
         createNotify('输入秘笈成功！开启隐藏模式！', '', 'bottom')
       }
-      easterEggMode.value = true
+      areaStore.easterEggMode = true
       easterEggSequence.value = []
     }
     else if (
@@ -114,10 +115,10 @@ export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
       && easterEggSequence.value.slice(-easterEggOffSeqLen).join('|')
       === easterEggOffSeqStr
     ) {
-      if (easterEggMode.value) {
+      if (areaStore.easterEggMode) {
         createNotify('输入秘笈成功！关闭隐藏模式！', '', 'bottom')
       }
-      easterEggMode.value = false
+      areaStore.easterEggMode = false
       easterEggSequence.value = []
     }
   })

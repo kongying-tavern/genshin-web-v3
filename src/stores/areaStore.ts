@@ -1,58 +1,70 @@
 import type { AreaItem } from 'src/types'
 import _ from 'lodash'
 import { defineStore } from 'pinia'
-import { easterEggMode } from 'src/shared/easterEggState'
 import { mapWebConfig } from 'src/shared/mapConfig'
+import { computed, ref } from 'vue'
 
-interface AreaState {
-  areaList: AreaItem[]
-  selectedArea: string
-  selectedTopArea: Partial<AreaItem>
-  selectedChildArea: Partial<AreaItem>
-}
+export const useAreaStore = defineStore('area', () => {
+  const areaList = ref<AreaItem[]>([])
+  const selectedArea = ref('')
+  const selectedTopArea = ref<Partial<AreaItem>>({})
+  const selectedChildArea = ref<Partial<AreaItem>>({})
+  const easterEggMode = ref(false)
 
-export const useAreaStore = defineStore('area', {
-  state: (): AreaState => ({
-    areaList: [],
-    selectedArea: '',
-    selectedTopArea: {},
-    selectedChildArea: {},
-  }),
-  getters: {
-    areaMapCode(state) {
-      return _.keyBy(state.areaList, 'code')
-    },
-    areaGroup(state) {
-      return _.chain(state.areaList)
-        .filter((v) => {
-          const blockAreas = mapWebConfig.value?.blockArea || []
-          return !blockAreas.includes(v.code)
-        })
-        .groupBy('parentId')
-        .mapValues(v => _.sortBy(v, area => -area.sortIndex))
-        .value()
-    },
-    areaListTopFull(): Partial<AreaItem>[] {
-      return (this.areaGroup as Record<string, Partial<AreaItem>[]>)['-1'] || []
-    },
-    areaListTop(): Partial<AreaItem>[] {
-      return easterEggMode.value
-        ? this.areaListTopFull
-        : _.filter(this.areaListTopFull, v => v.hiddenFlag !== 3)
-    },
-    areaFirstTop(): Partial<AreaItem> {
-      return this.areaListTop[0] || {}
-    },
-    areaListChildFull(): Partial<AreaItem>[] {
-      return (this.areaGroup as Record<string, Partial<AreaItem>[]>)[this.selectedTopArea.id as number] || []
-    },
-    areaListChild(): Partial<AreaItem>[] {
-      return easterEggMode.value
-        ? this.areaListChildFull
-        : _.filter(this.areaListChildFull, v => v.hiddenFlag !== 3)
-    },
-    areaFirstChild(): Partial<AreaItem> {
-      return this.areaListChild[0] || {}
-    },
-  },
+  const areaMapCode = computed(() => _.keyBy(areaList.value, 'code'))
+
+  const areaGroup = computed(() =>
+    _.chain(areaList.value)
+      .filter((v) => {
+        const blockAreas = mapWebConfig.value?.blockArea || []
+        return !blockAreas.includes(v.code)
+      })
+      .groupBy('parentId')
+      .mapValues(v => _.sortBy(v, area => -area.sortIndex))
+      .value(),
+  )
+
+  const areaListTopFull = computed<Partial<AreaItem>[]>(
+    () => (areaGroup.value as Record<string, Partial<AreaItem>[]>)['-1'] || [],
+  )
+
+  const areaListTop = computed<Partial<AreaItem>[]>(() =>
+    easterEggMode.value
+      ? areaListTopFull.value
+      : _.filter(areaListTopFull.value, v => v.hiddenFlag !== 3),
+  )
+
+  const areaFirstTop = computed<Partial<AreaItem>>(
+    () => areaListTop.value[0] || {},
+  )
+
+  const areaListChildFull = computed<Partial<AreaItem>[]>(
+    () => (areaGroup.value as Record<string, Partial<AreaItem>[]>)[selectedTopArea.value.id as number] || [],
+  )
+
+  const areaListChild = computed<Partial<AreaItem>[]>(() =>
+    easterEggMode.value
+      ? areaListChildFull.value
+      : _.filter(areaListChildFull.value, v => v.hiddenFlag !== 3),
+  )
+
+  const areaFirstChild = computed<Partial<AreaItem>>(
+    () => areaListChild.value[0] || {},
+  )
+
+  return {
+    areaList,
+    selectedArea,
+    selectedTopArea,
+    selectedChildArea,
+    easterEggMode,
+    areaMapCode,
+    areaGroup,
+    areaListTopFull,
+    areaListTop,
+    areaFirstTop,
+    areaListChildFull,
+    areaListChild,
+    areaFirstChild,
+  }
 })
