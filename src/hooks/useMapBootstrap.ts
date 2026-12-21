@@ -10,6 +10,7 @@ import { mapLoadConfig } from 'src/utils/mapConfigLoader'
 import { drawMap } from 'src/utils/mapRenderer'
 import { createUrlTargetController } from 'src/utils/urlTarget'
 import { onMounted, watch } from 'vue'
+import { giteeUserCodeKey, markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
 
 interface MapLayer {
   loading: Ref<boolean>
@@ -63,7 +64,7 @@ export function useMapBootstrap(options: {
       initMarkedStorage()
       // 回调时，记录用户的 code
       if (route.query.code != undefined) {
-        setStorage('_gitee_usercode', route.query.code)
+        setStorage(giteeUserCodeKey, route.query.code)
         router.push('/')
       }
       mapLayer.opacitySwitch()
@@ -81,7 +82,7 @@ export function useMapBootstrap(options: {
   })
 
   watch(() => areaStore.selectedArea, (val) => {
-    sessionStorage.setItem('area', val)
+    sessionStorage.setItem(selectedAreaKey, val)
   })
 
   watch(() => areaStore.selectedChildArea, (val, oldval) => {
@@ -119,13 +120,13 @@ export function useMapBootstrap(options: {
 }
 
 function initMarkedStorage() {
-  if (localStorage.getItem('marked_layers') == null) {
-    localStorage.setItem('marked_layers', JSON.stringify([]))
+  if (localStorage.getItem(markedLayersKey) == null) {
+    localStorage.setItem(markedLayersKey, JSON.stringify([]))
   }
-  if (localStorage.getItem('marked_timelayers') == null) {
-    localStorage.setItem('marked_timelayers', JSON.stringify({}))
+  if (localStorage.getItem(markedTimeLayersKey) == null) {
+    localStorage.setItem(markedTimeLayersKey, JSON.stringify({}))
   }
-  if (localStorage.getItem('marked_count') == null) {
-    localStorage.setItem('marked_count', JSON.stringify([]))
+  if (localStorage.getItem(markedCountKey) == null) {
+    localStorage.setItem(markedCountKey, JSON.stringify([]))
   }
 }

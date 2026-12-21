@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { Cookies } from 'quasar'
-import { clientList } from '../api/clientKeys'
+import { clientList } from '../shared/clientKeys'
+import { giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey, tokenExpireKey, userTokenKey } from '../shared/storageKeys'
 import { createNotify, getStorage } from '../utils/common'
 
 const isToyBuild = process.env.TOY_BUILD === 'true'
@@ -14,23 +15,23 @@ function setUserData(data: UserData = {}) {
   const accessToken = data.access_token || ''
   const expiresIn = Number(data.expires_in) || 0
 
-  Cookies.set('_yuanshen_map_usertoken', accessToken, {
+  Cookies.set(userTokenKey, accessToken, {
     expires: `${expiresIn}s`,
   })
   // Toy 运行在第三方 iframe 中，浏览器会限制 cookie，token 同时落到 localStorage
   if (isToyBuild) {
-    localStorage.setItem('_yuanshen_map_usertoken', accessToken)
+    localStorage.setItem(userTokenKey, accessToken)
   }
   localStorage.setItem(
-    '_yuanshen_map_expire',
+    tokenExpireKey,
     String(Date.now() + expiresIn * 1e3 - 360e3),
   )
 }
 
 function getUserToken() {
   if (isToyBuild)
-    return localStorage.getItem('_yuanshen_map_usertoken')
-  return Cookies.get('_yuanshen_map_usertoken')
+    return localStorage.getItem(userTokenKey)
+  return Cookies.get(userTokenKey)
 }
 
 // 游客权限认证
@@ -65,7 +66,7 @@ function isVisitorExpired() {
   // Toy 下凭证存在 localStorage，token 丢失时视为失效，触发重新获取
   if (isToyBuild && getUserToken() == null)
     return true
-  const expireTime = Number(localStorage.getItem('_yuanshen_map_expire'))
+  const expireTime = Number(localStorage.getItem(tokenExpireKey))
   return Date.now() > expireTime
 }
 
@@ -75,7 +76,7 @@ function getGiteeToken() {
   if (process.env.DEV) {
     params = {
       grant_type: 'authorization_code',
-      code: getStorage('_gitee_usercode'),
+      code: getStorage(giteeUserCodeKey),
       client_id:
         '277ea02bae5fce96d432b7609ba03266482c00ef2d99639c71f5d3389ff01228',
       redirect_uri: 'http://localhost:9000/',
@@ -86,11 +87,11 @@ function getGiteeToken() {
   else {
     params = {
       grant_type: 'authorization_code',
-      code: getStorage('_gitee_usercode'),
-      client_id: clientList[localStorage.getItem('_yuanshenmap_client_id')][0],
+      code: getStorage(giteeUserCodeKey),
+      client_id: clientList[localStorage.getItem(giteeClientIdKey)][0],
       redirect_uri: 'https://yuanshen.site/login.html',
       client_secret:
-        clientList[localStorage.getItem('_yuanshenmap_client_id')][1],
+        clientList[localStorage.getItem(giteeClientIdKey)][1],
     }
   }
   return axios({
@@ -106,7 +107,7 @@ function refreshGiteeToken() {
     url: 'https://gitee.com/oauth/token',
     params: {
       grant_type: 'refresh_token',
-      refresh_token: getStorage('_gitee_refresh_token'),
+      refresh_token: getStorage(giteeRefreshTokenKey),
     },
   })
 }
@@ -118,7 +119,7 @@ function getGiteeGist() {
     method: 'get',
     url: 'https://gitee.com/api/v5/gists',
     params: {
-      access_token: getStorage('_gitee_access_token'),
+      access_token: getStorage(giteeAccessTokenKey),
       page: 1,
       per_page: 50,
     },
@@ -134,7 +135,7 @@ function addGiteeGist(data) {
     },
     data: {
       ...data,
-      access_token: getStorage('_gitee_access_token'),
+      access_token: getStorage(giteeAccessTokenKey),
     },
   })
 }
@@ -148,7 +149,7 @@ function editGiteeGist(data) {
     },
     data: {
       ...data,
-      access_token: getStorage('_gitee_access_token'),
+      access_token: getStorage(giteeAccessTokenKey),
     },
   })
 }
@@ -158,7 +159,7 @@ function deleteGiteeGist(data) {
     method: 'delete',
     url: `https://gitee.com/api/v5/gists/${data.id}`,
     params: {
-      access_token: getStorage('_gitee_access_token'),
+      access_token: getStorage(giteeAccessTokenKey),
     },
   })
 }

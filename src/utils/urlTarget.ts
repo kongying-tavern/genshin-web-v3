@@ -15,6 +15,7 @@ import {
   queryItemLayerInfoList,
 } from 'src/service/baseRequest'
 import { map, mapLayerMap } from 'src/shared/mapState'
+import { markedLayersKey } from '../shared/storageKeys'
 import { layerGroupRegister, layerMark } from './mapLayer'
 
 // 等待底图就绪的重试策略
@@ -140,7 +141,7 @@ export function createUrlTargetController(hooks: UrlTargetHooks = {}) {
               }
             },
           })
-          const arr = JSON.parse(localStorage.getItem('marked_layers') || '[]')
+          const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
           if (arr.includes(marker.options.data.id)) {
             layerMark(marker as never)
           }

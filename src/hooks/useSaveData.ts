@@ -6,6 +6,7 @@ import {
   editGiteeGist,
   getGiteeGist,
 } from '../service/userRequest'
+import { giteeUserCodeKey, markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { useMapStore } from '../stores/mapStore'
 import { createNotify } from '../utils/common'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
@@ -123,7 +124,7 @@ export function useSaveData(emit: {
       if (cloudTs !== localTs) {
         localSave.value = {
           data: localData,
-          ts: toUnixSeconds(localStorage.getItem('_yuanshenmap_save_time')),
+          ts: toUnixSeconds(localStorage.getItem(saveTimeKey)),
         }
         cloudSave.value = { data: cloudData, ts: cloudTs }
         saveCompareWindow.value = true
@@ -140,12 +141,12 @@ export function useSaveData(emit: {
       case 1:
         if (confirm('你确定要使用本地存档吗')) {
           localStorage.setItem(
-            '_yuanshenmap_saveid',
+            saveIdKey,
             localSave.value.data.id,
           )
           if (localSave.value.ts != null) {
             localStorage.setItem(
-              '_yuanshenmap_save_time',
+              saveTimeKey,
               String(localSave.value.ts),
             )
           }
@@ -167,9 +168,9 @@ export function useSaveData(emit: {
 
   function submitData() {
     loading.value = true
-    const markedLayers = JSON.parse(localStorage.getItem('marked_layers') || '[]')
+    const markedLayers = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
     const markedTimelayers = JSON.parse(
-      localStorage.getItem('marked_timelayers') || '[]',
+      localStorage.getItem(markedTimeLayersKey) || '[]',
     )
     for (const i in markedLayers) {
       markedLayers[i] = markedLayers[i].toString()
@@ -193,7 +194,7 @@ export function useSaveData(emit: {
           // 以服务端返回的最新 updated_at 刷新本地时间锚点（秒级）
           const ts = toTimestampString(res.data?.updated_at)
           if (ts) {
-            localStorage.setItem('_yuanshenmap_save_time', ts)
+            localStorage.setItem(saveTimeKey, ts)
           }
           querySaves()
           mapStore.changeMark = false
@@ -262,7 +263,7 @@ export function useSaveData(emit: {
   // 注销
   function logOut() {
     if (confirm('你确定要登出吗？')) {
-      localStorage.removeItem('_gitee_usercode')
+      localStorage.removeItem(giteeUserCodeKey)
       window.location.reload()
     }
   }
@@ -272,9 +273,9 @@ export function useSaveData(emit: {
   })
 
   onMounted(() => {
-    saveId.value = localStorage.getItem('_yuanshenmap_saveid')
+    saveId.value = localStorage.getItem(saveIdKey)
     querySaves().then(() => {
-      const localSavedLayers = JSON.parse(localStorage.getItem('marked_layers') || '[]')
+      const localSavedLayers = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
       if (saveId.value == null) {
         if (localSavedLayers.length != 0) {
           alert('检测到你有本地存档未上传至云端，已自动为您新建存档')
@@ -290,12 +291,12 @@ export function useSaveData(emit: {
             if (res.status == 201) {
               createNotify('新存档创建成功！')
               saveId.value = res.data.id
-              localStorage.setItem('_yuanshenmap_saveid', res.data.id)
+              localStorage.setItem(saveIdKey, res.data.id)
               const markedLayers = JSON.parse(
-                localStorage.getItem('marked_layers') || '[]',
+                localStorage.getItem(markedLayersKey) || '[]',
               )
               const markedTimelayers = JSON.parse(
-                localStorage.getItem('marked_timelayers') || '[]',
+                localStorage.getItem(markedTimeLayersKey) || '[]',
               )
               const updateData = {
                 id: saveId.value,

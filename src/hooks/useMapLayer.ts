@@ -1,7 +1,6 @@
 import type { Ref } from 'vue'
 import type { useMapPopup } from './useMapPopup'
 import * as L from 'leaflet'
-import { isMarkedLayer } from 'src/api/marked'
 import {
   queryItemLayerById,
   queryItemLayerInfoList,
@@ -15,7 +14,9 @@ import {
   layerRegister,
   subGroupRegister,
 } from 'src/utils/mapLayer'
+import { isMarkedLayer } from 'src/utils/markedStorage'
 import { ref } from 'vue'
+import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
 /** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */
 export function useMapLayer(options: {
@@ -140,8 +141,8 @@ export function useMapLayer(options: {
 
   // 点位的计数功能
   function markCount() {
-    if (localStorage.getItem('marked_layers') != null) {
-      const arr = JSON.parse(localStorage.getItem('marked_layers') || '[]')
+    if (localStorage.getItem(markedLayersKey) != null) {
+      const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
       queryItemLayerById({
         markerIdList: arr || [],
       }).then((res) => {
@@ -161,7 +162,7 @@ export function useMapLayer(options: {
           }
         }
         const count = JSON.stringify([...mapStore.layerCount])
-        localStorage.setItem('marked_count', count)
+        localStorage.setItem(markedCountKey, count)
       })
     }
   }
@@ -173,15 +174,15 @@ export function useMapLayer(options: {
     )
     layerMark(markLayer)
     const layerId = data[0].target.options.data.id
-    const arr = JSON.parse(localStorage.getItem('marked_layers') || '[]')
+    const arr = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
     const index = arr.findIndex((item: unknown) => item == layerId)
     if (index == -1) {
       arr.push(layerId)
-      localStorage.setItem('marked_layers', JSON.stringify(arr))
+      localStorage.setItem(markedLayersKey, JSON.stringify(arr))
     }
     else {
       arr.splice(index, 1)
-      localStorage.setItem('marked_layers', JSON.stringify(arr))
+      localStorage.setItem(markedLayersKey, JSON.stringify(arr))
     }
     // 物品选择器的计数
     if (data[1]) {
@@ -206,7 +207,7 @@ export function useMapLayer(options: {
       }
     }
     const count = JSON.stringify([...mapStore.layerCount])
-    localStorage.setItem('marked_count', count)
+    localStorage.setItem(markedCountKey, count)
     // 使用标记功能后，更新此节点的父级聚合点 cluster 信息
     updateClusterByMarker(data[0].target)
   }
@@ -311,9 +312,9 @@ export function useMapLayer(options: {
 
   // 读取存档数据
   function loadSaveData(data: any) {
-    localStorage.setItem('marked_layers', JSON.stringify([]))
+    localStorage.setItem(markedLayersKey, JSON.stringify([]))
     const localData = new Set(
-      JSON.parse(localStorage.getItem('marked_layers') || '[]'),
+      JSON.parse(localStorage.getItem(markedLayersKey) || '[]'),
     )
     let saveData = JSON.parse(data.files.Data_KYJG.content)
     for (const i in saveData) {
@@ -324,9 +325,9 @@ export function useMapLayer(options: {
       ...localData,
       ...saveData,
     ]))
-    localStorage.setItem('marked_layers', JSON.stringify(newData))
+    localStorage.setItem(markedLayersKey, JSON.stringify(newData))
     refreshLayerGroup()
-    localStorage.setItem('marked_count', JSON.stringify([]))
+    localStorage.setItem(markedCountKey, JSON.stringify([]))
     mapStore.layerCount = new Map()
     markCount()
   }

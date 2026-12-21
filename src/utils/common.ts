@@ -1,6 +1,7 @@
 // 一些常用的普通函数
 import { Cookies, Notify } from 'quasar'
 import { getGiteeToken, refreshGiteeToken } from '../service/userRequest'
+import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeRefreshTokenKey, giteeUserCodeKey } from '../shared/storageKeys'
 
 type NotifyPosition = 'top' | 'bottom' | 'center' | 'left' | 'right'
   | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -38,13 +39,13 @@ function getStorage(name) {
 }
 // 检查gitee相关token状态
 function checkGiteeTokens() {
-  if (getStorage('_gitee_usercode') != undefined) {
-    if (getStorage('_gitee_access_token') != undefined) {
-      if (getCookies('_gitee_access_expires') == null) {
+  if (getStorage(giteeUserCodeKey) != undefined) {
+    if (getStorage(giteeAccessTokenKey) != undefined) {
+      if (getCookies(giteeAccessExpiresKey) == null) {
         refreshGiteeToken().then((res) => {
-          setStorage('_gitee_access_token', res.data.access_token)
-          setCookies('_gitee_access_expires', true, res.data.expires_in)
-          setStorage('_gitee_refresh_token', res.data.refresh_token)
+          setStorage(giteeAccessTokenKey, res.data.access_token)
+          setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
+          setStorage(giteeRefreshTokenKey, res.data.refresh_token)
         })
       }
       else {
@@ -52,9 +53,9 @@ function checkGiteeTokens() {
     }
     else {
       getGiteeToken().then((res) => {
-        setStorage('_gitee_access_token', res.data.access_token)
-        setCookies('_gitee_access_expires', true, res.data.expires_in)
-        setStorage('_gitee_refresh_token', res.data.refresh_token)
+        setStorage(giteeAccessTokenKey, res.data.access_token)
+        setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
+        setStorage(giteeRefreshTokenKey, res.data.refresh_token)
       })
     }
   }

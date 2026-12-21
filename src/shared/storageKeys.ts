@@ -1,0 +1,27 @@
+/**
+ * 本地存储与 Cookie 的键名。
+ * 值是既有存储契约，保持不变；此处只集中声明，消除散落的字面量。
+ */
+
+// 游客凭证
+export const userTokenKey = '_yuanshen_map_usertoken'
+export const tokenExpireKey = '_yuanshen_map_expire'
+
+// Gitee 登录
+export const giteeUserCodeKey = '_gitee_usercode'
+export const giteeAccessTokenKey = '_gitee_access_token'
+export const giteeRefreshTokenKey = '_gitee_refresh_token'
+export const giteeAccessExpiresKey = '_gitee_access_expires'
+export const giteeClientIdKey = '_yuanshenmap_client_id'
+
+// 存档
+export const saveIdKey = '_yuanshenmap_saveid'
+export const saveTimeKey = '_yuanshenmap_save_time'
+
+// 地图标记
+export const markedLayersKey = 'marked_layers'
+export const markedTimeLayersKey = 'marked_timelayers'
+export const markedCountKey = 'marked_count'
+
+// 地区
+export const selectedAreaKey = 'area'

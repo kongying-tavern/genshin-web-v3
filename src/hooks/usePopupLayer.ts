@@ -1,5 +1,5 @@
-import { isMarkedLayer } from 'src/api/marked'
 import { useMapStore } from 'src/stores/mapStore'
+import { isMarkedLayer } from 'src/utils/markedStorage'
 import { ref, watch } from 'vue'
 
 /** Leaflet popupopen 事件对象，opt: 点位携带的业务数据 */

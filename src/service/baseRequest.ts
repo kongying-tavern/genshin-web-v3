@@ -1,5 +1,6 @@
 import type { Method } from 'axios'
 import { api } from '../boot/axios'
+import { userTokenKey } from '../shared/storageKeys'
 import { getCookies } from '../utils/common'
 import { getUserToken } from './userRequest'
 
@@ -8,7 +9,7 @@ const isToyBuild = process.env.TOY_BUILD === 'true'
 function readToken() {
   return isToyBuild
     ? getUserToken()
-    : getCookies('_yuanshen_map_usertoken')
+    : getCookies(userTokenKey)
 }
 
 function defaultRequest(url: string, data: unknown, method: Method = 'post') {
