@@ -1,6 +1,5 @@
-import type { LayerGroup, Map as LeafletMap } from 'leaflet'
-import type { ChangeItem, PluginConfig } from 'src/types'
-import type { Ref } from 'vue'
+import type { Map as LeafletMap } from 'leaflet'
+import type { PluginConfig } from 'src/types'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
 import { map } from 'src/shared/mapState'
@@ -10,28 +9,15 @@ import { useMapStore } from 'src/stores/mapStore'
 import { drawMap } from 'src/utils/mapRenderer'
 import { onMounted, watch } from 'vue'
 import { markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
+import { useMapLayer } from './useMapLayer'
 import { useUrlTarget } from './useUrlTarget'
-
-interface MapLayer {
-  loading: Ref<boolean>
-  undergroundOpacity: Ref<boolean>
-  undergroundShow: Ref<boolean>
-  switchLayerGroup: (val: ChangeItem) => void
-  markCount: () => void
-  teleportLayerInit: () => void
-  teleportState: Ref<boolean>
-  opacitySwitch: () => void
-  undergroundOpacitySwitch: () => void
-  initChestGroup: () => void
-  getChestGroup: () => LayerGroup
-}
 
 /** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
 export function useMapBootstrap(options: {
-  mapLayer: MapLayer
   route: RouteLocationNormalizedLoaded
 }) {
-  const { mapLayer, route } = options
+  const { route } = options
+  const mapLayer = useMapLayer()
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const configStore = useConfigStore()

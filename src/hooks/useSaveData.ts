@@ -11,7 +11,7 @@ import {
 import { markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { createNotify } from '../utils/notify'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
-import { useMapCommands } from './mapCommands'
+import { useMapLayer } from './useMapLayer'
 
 // 从 Gist 列表中筛选出存档条目并归一化时间字段，单一派生入口
 function pickSaveRows(gists: SaveGist[]): SaveGist[] {
@@ -28,7 +28,7 @@ function pickSaveRows(gists: SaveGist[]): SaveGist[] {
 export function useSaveData() {
   const $q = useQuasar()
   const authStore = useAuthStore()
-  const { applySaveData } = useMapCommands()
+  const mapLayer = useMapLayer()
 
   const saveId = ref<string | null>('')
   const saveData = ref<SaveGist[]>([])
@@ -223,7 +223,7 @@ export function useSaveData() {
     localStorage.setItem(saveIdKey, targetId)
     const cloudData = res.data.find((item: SaveGist) => item.id == targetId)
     localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
-    applySaveData(cloudData)
+    mapLayer.applySaveData(cloudData)
     authStore.saveWindow = false
     createNotify('读取成功')
     loading.value = false

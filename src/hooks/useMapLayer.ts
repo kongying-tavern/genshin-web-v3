@@ -1,6 +1,5 @@
-import type { ChangeItem } from 'src/types'
+import type { ChangeItem, SavePayload } from 'src/types'
 import type { TypedMarker } from 'src/utils/mapLayer'
-import type { SavePayload } from './mapCommands'
 import * as L from 'leaflet'
 import {
   queryItemLayerById,
@@ -25,8 +24,7 @@ import {
 import { ref } from 'vue'
 import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
-/** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */
-export function useMapLayer() {
+function createMapLayer() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const popupStore = usePopupStore()
@@ -357,4 +355,18 @@ export function useMapLayer() {
     initChestGroup,
     getChestGroup,
   }
+}
+
+/** 地图层实例的类型，供各编排与组件 hook 复用。 */
+export type MapLayerInstance = ReturnType<typeof createMapLayer>
+
+// 单页单地图，实例只创建一次；首次调用须在 setup 中以保证 pinia 已激活
+let sharedMapLayer: MapLayerInstance | null = null
+
+/** 地图点位组的增删、缓存复用、标记着色、计数与显示开关。 */
+export function useMapLayer(): MapLayerInstance {
+  if (!sharedMapLayer) {
+    sharedMapLayer = createMapLayer()
+  }
+  return sharedMapLayer
 }

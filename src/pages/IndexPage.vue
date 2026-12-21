@@ -11,7 +11,6 @@ import ItemSelector from '../components/ItemSelector.vue'
 import LevelSwitch from '../components/LevelSwitch.vue'
 import PopupWindow from '../components/PopupWindow.vue'
 import { areaMountKey } from '../hooks/areaMount'
-import { mapCommandsKey } from '../hooks/mapCommands'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useMapLayer } from '../hooks/useMapLayer'
 
@@ -43,16 +42,9 @@ const {
   undergroundOpacitySwitch,
 } = mapLayer
 
-provide(mapCommandsKey, {
-  switchLayerGroup: mapLayer.switchLayerGroup,
-  applySaveData: mapLayer.applySaveData,
-})
 provide(areaMountKey, areaMountRef)
 
-useMapBootstrap({
-  mapLayer,
-  route,
-})
+useMapBootstrap({ route })
 </script>
 
 <template>

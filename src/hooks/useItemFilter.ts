@@ -10,8 +10,8 @@ import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { clearLayers } from 'src/utils/mapRenderer'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useMapCommands } from './mapCommands'
 import { useClientNotice } from './useClientNotice'
+import { useMapLayer } from './useMapLayer'
 
 /** 物品筛选：分类与图标加载、勾选、计数与已选管理。 */
 export function useItemFilter(emit: {
@@ -19,7 +19,7 @@ export function useItemFilter(emit: {
 }) {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
-  const { switchLayerGroup } = useMapCommands()
+  const mapLayer = useMapLayer()
   const { showNotice } = useClientNotice()
 
   const selectedItemList = computed(() => mapStore.selectedItemList)
@@ -137,13 +137,13 @@ export function useItemFilter(emit: {
     if (index == -1) {
       value.area = areaStore.selectedChildArea.name
       mapStore.selectedItemList.push(value)
-      switchLayerGroup({
+      mapLayer.switchLayerGroup({
         item: value,
         type: 1,
       })
     }
     else {
-      switchLayerGroup({
+      mapLayer.switchLayerGroup({
         item: _.cloneDeep(mapStore.selectedItemList[index]),
         type: 0,
       })
