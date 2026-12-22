@@ -12,6 +12,23 @@ import {
   set_user_data,
 } from "../service/user_request";
 import { set_Cookies, get_Cookies } from "../api/common";
+
+function pageviewPath(fullPath) {
+  const url = new URL(fullPath, window.location.origin);
+  if (url.searchParams.has("mark")) url.searchParams.delete("mark");
+
+  const queryStart = url.hash.indexOf("?");
+  if (queryStart >= 0) {
+    const query = new URLSearchParams(url.hash.slice(queryStart + 1));
+    if (query.has("mark")) {
+      query.delete("mark");
+      const search = query.toString();
+      url.hash = url.hash.slice(0, queryStart) + (search ? `?${search}` : "");
+    }
+  }
+  return `/#${url.pathname}${url.search}${url.hash}`;
+}
+
 /*
  * If not building with SSR mode, you can
  * directly export the Router instantiation;
@@ -41,10 +58,8 @@ export default route(function (/* { store, ssrContext } */) {
     history: createHistory(process.env.VUE_ROUTER_BASE),
   });
   Router.beforeEach((to, from, next) => {
-    if (window._hmt) {
-      if (to.path) {
-        window._hmt.push(["_trackPageview", "/#" + to.fullPath]);
-      }
+    if (window._hmt && to.path) {
+      window._hmt.push(["_trackPageview", pageviewPath(to.fullPath)]);
     }
     //鉴定是否存在token，若否，默认以游客身份登录
     if (is_visitor_expired()) {

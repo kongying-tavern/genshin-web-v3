@@ -86,7 +86,7 @@ import {
   layer_register,
 } from "../api/layer";
 import { query_itemlayer_infolist } from "../service/base_request";
-import { set_Storage } from "../api/common";
+import { create_notify, set_Storage } from "../api/common";
 import { query_itemlayer_byid } from "../service/base_request";
 import { mapLoadConfig } from "../api/config";
 import { map, mapDom, mapLayerMap, createMap } from "src/api/map_obj";
@@ -230,31 +230,99 @@ export default {
       }
       this.loading = false;
     },
-    //点位的计数功能
-    mark_count() {
-      if (localStorage.getItem("marked_layers") != null) {
-        let arr = JSON.parse(localStorage.getItem("marked_layers"));
-        query_itemlayer_byid({
-          markerIdList: arr || [],
-        }).then((res) => {
-          for (let i of res.data.data) {
-            for (let j of i.itemList) {
-              if (j.count == 1) {
-                if (!this.mainStore.layer_count.get(j.itemId)) {
-                  this.mainStore.layer_count.set(j.itemId, 1);
-                } else {
-                  this.mainStore.layer_count.set(
-                    j.itemId,
-                    this.mainStore.layer_count.get(j.itemId) + 1,
-                  );
-                }
-              }
+    mark_completed(ids) {
+      let added;
+      try {
+        const saved = localStorage.getItem("marked_layers") ?? "[]";
+        const marked = new Set(
+          JSON.parse(saved).map((id) => {
+            if (typeof id === "string" && /^\d+$/.test(id)) {
+              const numericId = Number(id);
+              if (Number.isSafeInteger(numericId)) return numericId;
             }
+            return id;
+          }),
+        );
+        const previousSize = marked.size;
+        ids.forEach((id) => marked.add(id));
+        added = marked.size - previousSize;
+        const completed = JSON.stringify([...marked]);
+        if (completed === saved) {
+          if (this.markCountStale) this.mark_count();
+          return;
+        }
+        localStorage.setItem("marked_layers", completed);
+      } catch {
+        create_notify("无法保存点位完成记录", "negative");
+        return;
+      }
+      if (added > 0) {
+        this.mainStore.change_mark = true;
+        create_notify(`已添加 ${added} 个点位的完成标记`);
+      }
+      if (!map.value) return;
+
+      const completedIds = new Set(ids);
+      const updatedClusters = new Set();
+      for (const group of mapLayerMap.value.values()) {
+        group.eachLayer((layer) => {
+          if (completedIds.has(Number(layer.options.data.id))) {
+            layer_mark(layer, "off");
+            this.updateClusterByMarker(layer, updatedClusters);
           }
-          let count = JSON.stringify([...this.mainStore.layer_count]);
-          localStorage.setItem("marked_count", count);
         });
       }
+      const openedId = this.handle_layer?.target.options.data.id;
+      if (completedIds.has(Number(openedId))) {
+        // 让当前打开的详情重新读取已完成状态。
+        this.handle_layer = { ...this.handle_layer };
+      }
+      this.mark_count();
+    },
+    //点位的计数功能
+    async mark_count() {
+      const saved = localStorage.getItem("marked_layers");
+      if (this.markCountRequest?.saved === saved) return;
+
+      const ids = JSON.parse(saved ?? "[]");
+      const request = { saved };
+      this.markCountRequest = request;
+      this.markCountStale = true;
+
+      const loadMarkers = () =>
+        ids?.length
+          ? query_itemlayer_byid({ markerIdList: ids })
+              .then((res) => res?.data?.data)
+              .catch(() => null)
+          : Promise.resolve([]);
+      let markers = await loadMarkers();
+      if (!Array.isArray(markers) && request === this.markCountRequest) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (request !== this.markCountRequest) return;
+        if (saved === localStorage.getItem("marked_layers")) {
+          markers = await loadMarkers();
+        }
+      }
+
+      if (request !== this.markCountRequest) return;
+      this.markCountRequest = null;
+      if (saved !== localStorage.getItem("marked_layers")) {
+        // 用户可以在计数请求返回前手动更改点位。
+        return this.mark_count();
+      }
+      if (!Array.isArray(markers)) return;
+
+      const counts = new Map();
+      for (const marker of markers) {
+        for (const { itemId, count } of marker.itemList ?? []) {
+          if (count == 1) {
+            counts.set(itemId, (counts.get(itemId) ?? 0) + 1);
+          }
+        }
+      }
+      this.mainStore.layer_count = counts;
+      localStorage.setItem("marked_count", JSON.stringify([...counts]));
+      this.markCountStale = false;
     },
     //弹窗的标记功能
     popup_callback(data) {
@@ -298,11 +366,11 @@ export default {
       this.updateClusterByMarker(data[0].target);
     },
     // 更新父级聚合点cluster信息
-    updateClusterByMarker(marker) {
+    updateClusterByMarker(marker, updated = new Set()) {
       let parent = marker.__parent;
-      while (parent) {
-        const updateForCluster = parent.silentlyUpdate;
-        updateForCluster && updateForCluster();
+      while (parent && !updated.has(parent)) {
+        updated.add(parent);
+        parent.silentlyUpdate?.();
         parent = parent.__parent;
       }
     },
@@ -450,10 +518,11 @@ export default {
     },
   },
   mounted() {
-    //在 $router.push("/") 清掉 query 之前把参数交给定位控制器
+    // 在清除 query 或加载地图图层前读取 URL 参数
     this.urlTarget = createUrlTargetController({
       getPopupDom: () => this.$refs.window,
       getItemIcon: (item) => this.get_itemicon(item),
+      markCompleted: (ids) => this.mark_completed(ids),
       onPopupOpen: (e, layergroup) => {
         this.handle_layer = e;
         this.popup_window_show = true;
@@ -524,6 +593,9 @@ export default {
     ...mapStores(useCounterStore),
   },
   watch: {
+    "$route.fullPath": function () {
+      this.urlTarget?.apply(this.$route.query);
+    },
     "mainStore.selected_area": function (val) {
       sessionStorage.setItem("area", val);
     },
@@ -555,7 +627,7 @@ export default {
             this.underground_opacity_switch();
           }
         }
-        //底图就绪后处理 URL 定位参数（内部保证只执行一次）
+        // 底图就绪后处理待定位点位。
         this.urlTarget?.apply();
       });
     },

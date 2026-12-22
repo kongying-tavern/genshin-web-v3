@@ -300,6 +300,45 @@ export default {
         }
       });
     },
+    async upload_local_save() {
+      if (this.save_id != null) return;
+      const marked = localStorage.getItem("marked_layers") ?? "[]";
+      if (!JSON.parse(marked)?.length) return;
+      if (!confirm("将当前本地点位进度上传到新的 Gitee 存档？")) return;
+
+      const timed = localStorage.getItem("marked_timelayers") ?? "{}";
+      this.loading = true;
+      const response = await add_gitee_gist({
+        files: {
+          Data_KYJG: { content: marked },
+          Time_KYJG: { content: timed },
+        },
+        description: "新的存档",
+      }).catch((error) => {
+        create_notify(
+          `创建失败！${error.response?.data?.message ?? error.message}`,
+          "negative",
+        );
+      });
+      this.loading = false;
+      if (response?.status !== 201) return;
+
+      this.save_id = response.data.id;
+      localStorage.setItem("_yuanshenmap_saveid", this.save_id);
+      const timestamp = toTimestampString(response.data.updated_at);
+      if (timestamp) localStorage.setItem("_yuanshenmap_save_time", timestamp);
+      if (
+        marked === localStorage.getItem("marked_layers") &&
+        timed === (localStorage.getItem("marked_timelayers") ?? "{}")
+      ) {
+        this.mainStore.change_mark = false;
+      }
+      create_notify("本地存档已上传");
+      this.query_saves().catch(() => {
+        this.loading = false;
+        create_notify("无法刷新云存档列表", "negative");
+      });
+    },
     //保存
     update_save() {
       get_gitee_gist().then((res) => {
@@ -460,66 +499,12 @@ export default {
   },
   mounted() {
     this.save_id = localStorage.getItem("_yuanshenmap_saveid");
-    this.query_saves().then(() => {
-      let local_save = JSON.parse(localStorage.getItem("marked_layers"));
-      if (this.save_id == null) {
-        if (local_save.length != 0) {
-          alert("检测到你有本地存档未上传至云端，已自动为您新建存档");
-          this.loading = true;
-          let data = {
-            files: {
-              Data_KYJG: { content: "[]" },
-              Time_KYJG: { content: "{}" },
-            },
-            description: "新的存档",
-          };
-          add_gitee_gist(data).then((res) => {
-            if (res.status == 201) {
-              create_notify("新存档创建成功！");
-              this.save_id = res.data.id;
-              localStorage.setItem("_yuanshenmap_saveid", res.data.id);
-              let marked_layers = JSON.parse(
-                localStorage.getItem("marked_layers"),
-              );
-              let marked_timelayers = JSON.parse(
-                localStorage.getItem("marked_timelayers"),
-              );
-              let update_data = {
-                id: this.save_id,
-                files: {
-                  Data_KYJG: { content: JSON.stringify(marked_layers) },
-                  Time_KYJG: { content: JSON.stringify(marked_timelayers) },
-                },
-              };
-              edit_gitee_gist(update_data).then((res) => {
-                if (res.status == 200) {
-                  create_notify("已读取存档");
-                  get_gitee_gist().then((res) => {
-                    this.save_data = [];
-                    this.loading = false;
-                    for (let i of res.data) {
-                      if (i.files.Data_KYJG != undefined) {
-                        this.save_data.push(this.normalize_gist(i));
-                      }
-                    }
-                  });
-                } else {
-                  create_notify(
-                    `读取失败！${error.response.data.message}`,
-                    "negative",
-                  );
-                }
-              });
-            } else {
-              create_notify(
-                `创建失败！${error.response.data.message}`,
-                "negative",
-              );
-            }
-          });
-        }
-      }
-    });
+    this.query_saves()
+      .then(() => this.upload_local_save())
+      .catch(() => {
+        this.loading = false;
+        create_notify("无法读取云存档", "negative");
+      });
   },
   watch: {
     "mainStore.change_mark": function (val) {
