@@ -100,7 +100,15 @@ export function useOverlayControl() {
     map.value?.addLayer(overlayLayerHandle.value as unknown as Layer)
   }
 
-  watch(() => overlayStore.overlaySelectionIds, overlayRefresh, { immediate: true })
+  watch(
+    [
+      () => overlayStore.overlaySelectionIds,
+      () => overlayStore.overlayMaskOpacity,
+      mapBounds,
+    ],
+    overlayRefresh,
+    { immediate: true },
+  )
 
   onScopeDispose(() => {
     for (const handle of [

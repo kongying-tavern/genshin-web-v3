@@ -36,12 +36,12 @@ export function useItemFilter() {
 
   // 读取分类下拉的展开状态
   function getItemFold(item: ItemRecord) {
-    return mapStore.typeList.find(i => i.name == item.name)?.fold
+    return mapStore.typeList.find(i => i.id == item.id)?.fold
   }
 
   // 切换分类下拉的展开状态
   function switchItemFold(item: ItemRecord) {
-    const entry = mapStore.typeList.find(i => i.name == item.name)
+    const entry = mapStore.typeList.find(i => i.id == item.id)
     if (entry) {
       entry.fold = !entry.fold
     }
