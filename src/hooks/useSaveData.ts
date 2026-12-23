@@ -1,104 +1,29 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from 'src/stores/authStore'
-import { useMarkStore } from 'src/stores/markStore'
-import { onMounted, ref } from 'vue'
-import {
-  addGiteeGist,
-  deleteGiteeGist,
-  editGiteeGist,
-  getGiteeGist,
-} from '../service/giteeRequest'
-import { saveIdKey, saveTimeKey } from '../shared/storageKeys'
-import { createNotify } from '../utils/notify'
-import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
+import { SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
+import { computed } from 'vue'
 import { useMapLayer } from './useMapLayer'
 
-// 从 Gist 列表中筛选出存档条目并归一化时间字段，单一派生入口
-function pickSaveRows(gists: SaveGist[]): SaveGist[] {
-  return gists
-    .filter(gist => gist.files.Data_KYJG != undefined)
-    .map((gist) => {
-      gist.created_at_ts = toUnixSeconds(gist.created_at) ?? undefined
-      gist.updated_at_ts = toUnixSeconds(gist.updated_at) ?? undefined
-      return gist
-    })
-}
-
-/** 云端存档的查询、保存、冲突解决与读删除。 */
+/** 存档弹窗的 UI 交互：确认提示、重命名输入与冲突弹窗联动。 */
 export function useSaveData() {
   const $q = useQuasar()
   const authStore = useAuthStore()
-  const markStore = useMarkStore()
+  const saveStore = useSaveStore()
   const mapLayer = useMapLayer()
 
-  const saveId = ref<string | null>('')
-  const saveData = ref<SaveGist[]>([])
-  const loading = ref(false)
-  const saveCompareWindow = ref(false)
-  const localSave = ref<{ data: SaveGist | null, ts: number | null }>({ data: null, ts: null })
-  const cloudSave = ref<{ data: SaveGist | null, ts: number | null }>({ data: null, ts: null })
+  const saveCompareWindow = computed(() => saveStore.conflict != null)
+  const localSave = computed(() =>
+    saveStore.conflict?.local ?? { data: null, ts: null },
+  )
+  const cloudSave = computed(() =>
+    saveStore.conflict?.cloud ?? { data: null, ts: null },
+  )
 
-  function dateFormat(val: unknown) {
-    return formatTimestamp(val)
-  }
-
-  // 查询存档信息
-  async function querySaves() {
-    loading.value = true
-    saveData.value = []
-    await getGiteeGist().then((res) => {
-      loading.value = false
-      saveData.value = pickSaveRows(res.data)
-    })
-  }
-
-  // 新增存档
-  function addSave() {
-    loading.value = true
-    const data = {
-      files: {
-        Data_KYJG: { content: '[]' },
-        Time_KYJG: { content: '{}' },
-      },
-      description: '新的存档',
-    }
-    addGiteeGist(data).then((res) => {
-      loading.value = false
-      if (res.status == 201) {
-        createNotify('新存档创建成功！')
-        querySaves()
-      }
-    })
-  }
-
-  // 保存
   function updateSave() {
-    getGiteeGist().then((res) => {
-      const localData = saveData.value.find(item => item.id == saveId.value)
-      const cloudData = res.data.find((item: SaveGist) => item.id == saveId.value)
-      if (!cloudData) {
-        alert('未查询到该存档在服务器上的信息，请刷新后重试')
-        return
-      }
-      if (!localData) {
-        alert('未查询到本地存档信息，请刷新后重试')
-        return
-      }
-      // 秒级时间戳数值比较：现拉对象未做派生，
-      // 在这里现场换算，两侧始终同源同级，避免 undefined 参与比较
-      const cloudTs = toUnixSeconds(cloudData.updated_at)
-      const localTs = toUnixSeconds(localData.updated_at)
-      if (cloudTs !== localTs) {
-        localSave.value = {
-          data: localData,
-          ts: toUnixSeconds(localStorage.getItem(saveTimeKey)),
-        }
-        cloudSave.value = { data: cloudData, ts: cloudTs }
-        saveCompareWindow.value = true
-      }
-      else {
-        submitData()
+    void saveStore.updateSave().catch((error: unknown) => {
+      if (error instanceof SaveNotFoundError) {
+        alert(error.message)
       }
     })
   }
@@ -108,18 +33,9 @@ export function useSaveData() {
     switch (index) {
       case 1:
         if (confirm('你确定要使用本地存档吗')) {
-          const localData = localSave.value.data
-          if (localData) {
-            localStorage.setItem(saveIdKey, localData.id)
-          }
-          if (localSave.value.ts != null) {
-            localStorage.setItem(
-              saveTimeKey,
-              String(localSave.value.ts),
-            )
-          }
+          saveStore.useLocalConflict()
         }
-        submitData()
+        void saveStore.submitData()
         break
       case 2:
         if (confirm('你确定要使用云端存档吗')) {
@@ -130,48 +46,11 @@ export function useSaveData() {
         }
         break
     }
-    saveCompareWindow.value = false
-  }
-
-  function submitData() {
-    if (saveId.value == null) {
-      return
-    }
-    loading.value = true
-    const markedLayers = markStore.getMarkedIdStrings()
-    const markedTimelayers = markStore.getTimeLayers()
-    const updateData = {
-      id: saveId.value,
-      files: {
-        Data_KYJG: {
-          content: JSON.stringify(markedLayers),
-        },
-        Time_KYJG: {
-          content: JSON.stringify(markedTimelayers),
-        },
-      },
-    }
-    editGiteeGist(updateData)
-      .then((res) => {
-        loading.value = false
-        if (res.status == 200) {
-          createNotify('保存成功！')
-          // 以服务端返回的最新 updated_at 刷新本地时间锚点（秒级）
-          const ts = toTimestampString(res.data?.updated_at)
-          if (ts) {
-            localStorage.setItem(saveTimeKey, ts)
-          }
-          querySaves()
-          authStore.changeMark = false
-        }
-      })
-      .catch((error) => {
-        createNotify(`保存失败！${error.response.data.message}`, 'negative')
-      })
+    saveStore.clearConflict()
   }
 
   // 存档更名
-  function editSaveName(saveData: SaveGist) {
+  function editSaveName(data: SaveGist) {
     $q
       .dialog({
         message: '请输入新的存档名称',
@@ -182,117 +61,45 @@ export function useSaveData() {
         },
         cancel: true,
       })
-      .onOk((data) => {
-        loading.value = true
-        const updateData = {
-          id: saveData.id,
-          description: data,
-        }
-        editGiteeGist(updateData)
-          .then((res) => {
-            loading.value = false
-            if (res.status == 200) {
-              createNotify('修改成功！')
-            }
-            querySaves()
-          })
-          .catch((error) => {
-            createNotify(
-              `修改失败！${error.response.data.message}`,
-              'negative',
-            )
-          })
+      .onOk((name) => {
+        void saveStore.renameSave(data.id, name)
       })
   }
 
-  // 读档：写保存锚点并把云端数据交给图层层应用到本地
+  // 读档：确认未保存改动后，由 store 应用云端标记并刷新本地图层
   async function loadSave(data: SaveGist, skipConfirm = false) {
     if (!skipConfirm && authStore.changeMark) {
       if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
         return
       }
     }
-    loading.value = true
-    const res = await getGiteeGist()
-    const targetId = data.id
-    localStorage.setItem(saveIdKey, targetId)
-    const cloudData = res.data.find((item: SaveGist) => item.id == targetId)
-    localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
-    markStore.applySaveContent(cloudData.files.Data_KYJG.content)
+    try {
+      await saveStore.loadSave(data)
+    }
+    catch (error: unknown) {
+      if (error instanceof SaveNotFoundError) {
+        alert(error.message)
+        return
+      }
+      throw error
+    }
     mapLayer.refreshLayerGroup()
-    markStore.resetLayerCount()
-    void markStore.refreshLayerCount()
-    authStore.saveWindow = false
-    createNotify('读取成功')
-    loading.value = false
   }
 
-  // 删除存档
   function deleteSave(data: SaveGist) {
     if (confirm('你确定要删除存档吗?')) {
-      deleteGiteeGist(data).then((res) => {
-        if (res.status == 204) {
-          createNotify('删除成功！')
-          querySaves()
-        }
-      })
+      void saveStore.deleteSave(data)
     }
   }
-
-  // 启动时若存在本地标记但尚无云端存档，自动新建存档并上传本地标记
-  async function syncLocalSaveOnStartup() {
-    if (saveId.value != null || markStore.markedIds.length === 0) {
-      return
-    }
-    alert('检测到你有本地存档未上传至云端，已自动为您新建存档')
-    loading.value = true
-    const created = await addGiteeGist({
-      files: {
-        Data_KYJG: { content: '[]' },
-        Time_KYJG: { content: '{}' },
-      },
-      description: '新的存档',
-    })
-    if (created.status != 201) {
-      loading.value = false
-      return
-    }
-    createNotify('新存档创建成功！')
-    saveId.value = created.data.id
-    localStorage.setItem(saveIdKey, created.data.id)
-    const updated = await editGiteeGist({
-      id: saveId.value ?? '',
-      files: {
-        Data_KYJG: {
-          content: JSON.stringify(markStore.getMarkedIdStrings()),
-        },
-        Time_KYJG: {
-          content: JSON.stringify(markStore.getTimeLayers()),
-        },
-      },
-    })
-    if (updated.status == 200) {
-      createNotify('已读取存档')
-      const res = await getGiteeGist()
-      saveData.value = pickSaveRows(res.data)
-    }
-    loading.value = false
-  }
-
-  onMounted(() => {
-    saveId.value = localStorage.getItem(saveIdKey)
-    void querySaves().then(syncLocalSaveOnStartup)
-  })
 
   return {
-    saveId,
-    saveData,
-    loading,
+    saveId: computed(() => saveStore.saveId),
+    saveData: computed(() => saveStore.saveData),
+    loading: computed(() => saveStore.loading),
     saveCompareWindow,
     localSave,
     cloudSave,
-    dateFormat,
-    addSave,
+    addSave: saveStore.addSave,
     updateSave,
     saveCompare,
     editSaveName,

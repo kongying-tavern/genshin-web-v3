@@ -5,6 +5,7 @@ import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useSaveData } from '../hooks/useSaveData'
 
 const { logout } = useGiteeAuth()
+const dateFormat = formatTimestamp
 
 // q-table 列配置属于视图关注点，留在组件内
 const saveColumns: QTableProps['columns'] = [
@@ -49,7 +50,6 @@ const {
   saveCompareWindow,
   localSave,
   cloudSave,
-  dateFormat,
   addSave,
   updateSave,
   saveCompare,

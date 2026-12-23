@@ -4,6 +4,7 @@ import { isDev } from 'src/shared/buildEnv'
 import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useAuthStore } from 'src/stores/authStore'
+import { useSaveStore } from 'src/stores/saveStore'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -32,12 +33,20 @@ function createGiteeAuth() {
   const route = useRoute()
   const router = useRouter()
   const authStore = useAuthStore()
+  const saveStore = useSaveStore()
+
+  function initSaves() {
+    void saveStore.loadSaves()
+      .then(() => saveStore.syncLocalSaveOnStartup())
+      .catch(() => {})
+  }
 
   function persistToken(res: GiteeTokenResponse) {
     setStorage(giteeAccessTokenKey, res.data.access_token)
     setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
     setStorage(giteeRefreshTokenKey, res.data.refresh_token)
     authStore.saveWindow = true
+    initSaves()
   }
 
   onMounted(() => {
@@ -53,6 +62,9 @@ function createGiteeAuth() {
       && getStorage(giteeAccessTokenKey) == null
     ) {
       getGiteeToken().then(persistToken)
+    }
+    else if (authStore.isLogged) {
+      initSaves()
     }
   })
 
