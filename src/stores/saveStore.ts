@@ -9,7 +9,7 @@ import {
 import { saveIdKey, saveTimeKey } from 'src/shared/storageKeys'
 import { useAuthStore } from 'src/stores/authStore'
 import { useMarkStore } from 'src/stores/markStore'
-import { createNotify } from 'src/utils/notify'
+import { emitAppNotice } from 'src/utils/notify'
 import { getMarkedTimeLayers, getStorage, setStorage } from 'src/utils/storage'
 import { toTimestampString, toUnixSeconds } from 'src/utils/time'
 import { computed, ref } from 'vue'
@@ -48,7 +48,9 @@ export const useSaveStore = defineStore('save', () => {
 
   const saveId = ref<string | null>(getStorage(saveIdKey))
   const saveData = ref<SaveGist[]>([])
-  const loading = ref(false)
+  const listLoading = ref(false)
+  const actionLoading = ref(false)
+  const loading = computed(() => listLoading.value || actionLoading.value)
   const conflict = ref<SaveConflict | null>(null)
 
   const hasLocalUnsynced = computed(
@@ -60,71 +62,75 @@ export const useSaveStore = defineStore('save', () => {
     if (!force && loadPromise) {
       return loadPromise
     }
-    loading.value = true
+    listLoading.value = true
     saveData.value = []
     loadPromise = getGiteeGist()
       .then((res) => {
         saveData.value = pickSaveRows(res.data)
-        loading.value = false
+        listLoading.value = false
       })
       .catch((error) => {
-        loading.value = false
+        listLoading.value = false
         loadPromise = null
         throw error
       })
     return loadPromise
   }
 
-  function addSave() {
-    loading.value = true
-    return addGiteeGist({
-      files: {
-        Data_KYJG: { content: '[]' },
-        Time_KYJG: { content: '{}' },
-      },
-      description: '新的存档',
-    }).then((res) => {
-      loading.value = false
+  async function addSave() {
+    actionLoading.value = true
+    try {
+      const res = await addGiteeGist({
+        files: {
+          Data_KYJG: { content: '[]' },
+          Time_KYJG: { content: '{}' },
+        },
+        description: '新的存档',
+      })
       if (res.status == 201) {
-        createNotify('新存档创建成功！')
-        return loadSaves(true)
+        emitAppNotice('新存档创建成功！')
+        await loadSaves(true)
       }
-    })
+    }
+    finally {
+      actionLoading.value = false
+    }
   }
 
-  function submitData() {
+  async function submitData() {
     if (saveId.value == null) {
-      return Promise.resolve()
+      return
     }
-    loading.value = true
-    return editGiteeGist({
-      id: saveId.value,
-      files: {
-        Data_KYJG: {
-          content: JSON.stringify(markStore.getMarkedIdStrings()),
+    actionLoading.value = true
+    try {
+      const res = await editGiteeGist({
+        id: saveId.value,
+        files: {
+          Data_KYJG: {
+            content: JSON.stringify(markStore.getMarkedIdStrings()),
+          },
+          Time_KYJG: {
+            content: JSON.stringify(getMarkedTimeLayers()),
+          },
         },
-        Time_KYJG: {
-          content: JSON.stringify(getMarkedTimeLayers()),
-        },
-      },
-    })
-      .then((res) => {
-        loading.value = false
-        if (res.status == 200) {
-          createNotify('保存成功！')
-          // 以服务端返回的最新 updated_at 刷新本地时间锚点（秒级）
-          const ts = toTimestampString(res.data?.updated_at)
-          if (ts) {
-            setStorage(saveTimeKey, ts)
-          }
-          void loadSaves(true)
-          authStore.changeMark = false
+      })
+      if (res.status == 200) {
+        emitAppNotice('保存成功！')
+        // 以服务端返回的最新 updated_at 刷新本地时间锚点（秒级）
+        const ts = toTimestampString(res.data?.updated_at)
+        if (ts) {
+          setStorage(saveTimeKey, ts)
         }
-      })
-      .catch((error) => {
-        loading.value = false
-        createNotify(`保存失败！${errorMessage(error, '请稍后重试')}`, 'negative')
-      })
+        void loadSaves(true)
+        authStore.changeMark = false
+      }
+    }
+    catch (error) {
+      emitAppNotice(`保存失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+    }
+    finally {
+      actionLoading.value = false
+    }
   }
 
   /** 检测云端与本地存档时间是否冲突；无冲突时直接提交。 */
@@ -154,11 +160,12 @@ export const useSaveStore = defineStore('save', () => {
     await submitData()
   }
 
-  /** 冲突解决选择本地存档，刷新本地时间锚点后提交。 */
+  /** 冲突解决选择本地存档，刷新锚点与激活态后提交。 */
   function useLocalConflict() {
     const localData = conflict.value?.local.data
     if (localData) {
       setStorage(saveIdKey, localData.id)
+      saveId.value = localData.id
     }
     const ts = conflict.value?.local.ts
     if (ts != null) {
@@ -170,51 +177,60 @@ export const useSaveStore = defineStore('save', () => {
     conflict.value = null
   }
 
-  function renameSave(id: string, description: string) {
-    loading.value = true
-    return editGiteeGist({ id, description })
-      .then((res) => {
-        loading.value = false
-        if (res.status == 200) {
-          createNotify('修改成功！')
-        }
-        return loadSaves(true)
-      })
-      .catch((error) => {
-        loading.value = false
-        createNotify(`修改失败！${errorMessage(error, '请稍后重试')}`, 'negative')
-      })
+  async function renameSave(id: string, description: string) {
+    actionLoading.value = true
+    try {
+      const res = await editGiteeGist({ id, description })
+      if (res.status == 200) {
+        emitAppNotice('修改成功！')
+      }
+      await loadSaves(true)
+    }
+    catch (error) {
+      emitAppNotice(`修改失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+    }
+    finally {
+      actionLoading.value = false
+    }
   }
 
   // 读档：写保存锚点并把云端标记内容交给 markStore 应用
   async function loadSave(data: SaveGist) {
-    loading.value = true
-    const res = await getGiteeGist()
-    const targetId = data.id
-    setStorage(saveIdKey, targetId)
-    saveId.value = targetId
-    const cloudData = (res.data as SaveGist[])
-      .find(item => item.id == targetId)
-    if (!cloudData) {
-      loading.value = false
-      throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
+    actionLoading.value = true
+    try {
+      const res = await getGiteeGist()
+      const targetId = data.id
+      setStorage(saveIdKey, targetId)
+      saveId.value = targetId
+      const cloudData = (res.data as SaveGist[])
+        .find(item => item.id == targetId)
+      if (!cloudData) {
+        throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
+      }
+      setStorage(saveTimeKey, toTimestampString(cloudData.updated_at))
+      markStore.applySaveContent(cloudData.files.Data_KYJG.content)
+      markStore.resetLayerCount()
+      authStore.saveWindow = false
+      emitAppNotice('读取成功')
+      void markStore.refreshLayerCount()
     }
-    setStorage(saveTimeKey, toTimestampString(cloudData.updated_at))
-    markStore.applySaveContent(cloudData.files.Data_KYJG.content)
-    markStore.resetLayerCount()
-    loading.value = false
-    authStore.saveWindow = false
-    createNotify('读取成功')
-    void markStore.refreshLayerCount()
+    finally {
+      actionLoading.value = false
+    }
   }
 
-  function deleteSave(data: SaveGist) {
-    return deleteGiteeGist(data).then((res) => {
+  async function deleteSave(data: SaveGist) {
+    actionLoading.value = true
+    try {
+      const res = await deleteGiteeGist(data)
       if (res.status == 204) {
-        createNotify('删除成功！')
-        return loadSaves(true)
+        emitAppNotice('删除成功！')
+        await loadSaves(true)
       }
-    })
+    }
+    finally {
+      actionLoading.value = false
+    }
   }
 
   // 登录后若存在本地标记但尚无云端存档，自动新建存档并上传本地标记
@@ -222,8 +238,8 @@ export const useSaveStore = defineStore('save', () => {
     if (!hasLocalUnsynced.value) {
       return
     }
-    createNotify('检测到你有本地存档未上传至云端，已自动为您新建存档')
-    loading.value = true
+    emitAppNotice('检测到你有本地存档未上传至云端，已自动为您新建存档')
+    actionLoading.value = true
     try {
       const created = await addGiteeGist({
         files: {
@@ -235,7 +251,7 @@ export const useSaveStore = defineStore('save', () => {
       if (created.status != 201) {
         return
       }
-      createNotify('新存档创建成功！')
+      emitAppNotice('新存档创建成功！')
       saveId.value = created.data.id
       setStorage(saveIdKey, created.data.id)
       const updated = await editGiteeGist({
@@ -250,13 +266,13 @@ export const useSaveStore = defineStore('save', () => {
         },
       })
       if (updated.status == 200) {
-        createNotify('已读取存档')
+        emitAppNotice('已读取存档')
         const res = await getGiteeGist()
         saveData.value = pickSaveRows(res.data)
       }
     }
     finally {
-      loading.value = false
+      actionLoading.value = false
     }
   }
 

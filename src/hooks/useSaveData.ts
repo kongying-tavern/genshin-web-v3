@@ -93,13 +93,9 @@ export function useSaveData() {
   }
 
   return {
-    saveId: computed(() => saveStore.saveId),
-    saveData: computed(() => saveStore.saveData),
-    loading: computed(() => saveStore.loading),
     saveCompareWindow,
     localSave,
     cloudSave,
-    addSave: saveStore.addSave,
     updateSave,
     saveCompare,
     editSaveName,

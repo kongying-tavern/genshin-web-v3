@@ -16,7 +16,7 @@ import { usePopupLayer } from '../hooks/usePopupLayer'
 import LandscapeLayout from '../layouts/LandscapeLayout.vue'
 import PortraitLayout from '../layouts/PortraitLayout.vue'
 import { onTokenExpired } from '../service/api'
-import { createNotify } from '../utils/notify'
+import { createNotify, onAppNotice } from '../utils/notify'
 
 const $q = useQuasar()
 const areaStore = useAreaStore()
@@ -40,10 +40,13 @@ watch(popupWindowRef, (el) => {
 
 const { loading } = useMapViewStore()
 
-// 凭证过期由 UI 层统一提示与刷新，请求层只发出信号
+// 凭证过期与业务提示都由 UI 层统一展示，store 与请求层只发出信号
 onScopeDispose(onTokenExpired(() => {
   createNotify('用户凭证已过期，请刷新页面', 'negative')
   window.location.reload()
+}))
+onScopeDispose(onAppNotice(({ message, type, position }) => {
+  createNotify(message, type, position)
 }))
 </script>
 

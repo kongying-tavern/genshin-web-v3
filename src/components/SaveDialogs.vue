@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import type { QTableProps } from 'quasar'
+import { storeToRefs } from 'pinia'
+import { useSaveStore } from 'src/stores/saveStore'
 import { formatTimestamp } from 'src/utils/time'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useSaveData } from '../hooks/useSaveData'
 
+const saveStore = useSaveStore()
+const { saveId, saveData, loading } = storeToRefs(saveStore)
 const { logout } = useGiteeAuth()
 const dateFormat = formatTimestamp
 
@@ -44,19 +48,16 @@ const saveColumns: QTableProps['columns'] = [
 ]
 
 const {
-  saveId,
-  saveData,
-  loading,
   saveCompareWindow,
   localSave,
   cloudSave,
-  addSave,
   updateSave,
   saveCompare,
   editSaveName,
   loadSave,
   deleteSave,
 } = useSaveData()
+const { addSave } = saveStore
 </script>
 
 <template>
