@@ -1,5 +1,9 @@
 import { Cookies } from 'quasar'
-import { markedLayersKey } from '../shared/storageKeys'
+import {
+  markedCountKey,
+  markedLayersKey,
+  markedTimeLayersKey,
+} from '../shared/storageKeys'
 
 /** 本地存储与 Cookie 读写。 */
 export function setStorage(name: string, value: string): void {
@@ -20,17 +24,55 @@ export function getCookies(name: string): string | null {
   return Cookies.get(name)
 }
 
-type MarkedLayerId = number | string
+export type MarkedLayerId = number | string
+export type MarkedCountEntry = [number, number]
+
+function readJson<T>(key: string, fallback: T): T {
+  const raw = localStorage.getItem(key)
+  return raw == null
+    ? fallback
+    : JSON.parse(raw) as T
+}
+
+function writeJson(key: string, value: unknown): void {
+  localStorage.setItem(key, JSON.stringify(value))
+}
+
+/** 标记点位存储键的初始化，保证三个键在首次读取前都有合法默认值。 */
+export function initMarkedStorage(): void {
+  if (localStorage.getItem(markedLayersKey) == null) {
+    writeJson(markedLayersKey, [])
+  }
+  if (localStorage.getItem(markedTimeLayersKey) == null) {
+    writeJson(markedTimeLayersKey, {})
+  }
+  if (localStorage.getItem(markedCountKey) == null) {
+    writeJson(markedCountKey, [])
+  }
+}
 
 /** 已完成（标记）点位的本地存储读取。 */
 export function getMarkedLayers(): MarkedLayerId[] {
-  return JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
+  return readJson(markedLayersKey, [])
 }
 
 export function setMarkedLayers(ids: MarkedLayerId[]): void {
-  localStorage.setItem(markedLayersKey, JSON.stringify(ids))
+  writeJson(markedLayersKey, ids)
 }
 
 export function isMarkedLayer(id: MarkedLayerId): boolean {
   return getMarkedLayers().includes(id)
+}
+
+/** 标记时间层的原始内容，供云端存档上传时原样序列化。 */
+export function getMarkedTimeLayers(): unknown {
+  return readJson(markedTimeLayersKey, [])
+}
+
+export function getMarkedCount(): MarkedCountEntry[] {
+  return readJson(markedCountKey, [])
+}
+
+export function setMarkedCount(entries: MarkedCountEntry[]): void {
+  writeJson(markedCountKey, entries)
 }

@@ -123,14 +123,6 @@ export interface ChangeItem {
   type: number
 }
 
-/** 云端存档中用于恢复标记点位的载荷。 */
-export interface SavePayload {
-  files: {
-    Data_KYJG: { content: string }
-  }
-  [key: string]: unknown
-}
-
 /** 地图插件配置（webapp.json 的 plugins 段，按地区 code 索引） */
 export interface PluginConfig {
   overlay?: boolean

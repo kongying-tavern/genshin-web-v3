@@ -1,14 +1,12 @@
-import type { ChangeItem, SavePayload } from 'src/types'
+import type { ChangeItem } from 'src/types'
 import type { TypedMarker } from 'src/utils/mapLayer'
 import * as L from 'leaflet'
-import {
-  queryItemLayerById,
-  queryItemLayerInfoList,
-} from 'src/service/baseRequest'
+import { queryItemLayerInfoList } from 'src/service/baseRequest'
 import { clusterIconUrl, defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import {
   layerGroupRegister,
@@ -16,17 +14,12 @@ import {
   layerRegister,
   subGroupRegister,
 } from 'src/utils/mapLayer'
-import {
-  getMarkedLayers,
-  isMarkedLayer,
-  setMarkedLayers,
-} from 'src/utils/storage'
 import { ref } from 'vue'
-import { markedCountKey, markedLayersKey } from '../shared/storageKeys'
 
 function createMapLayer() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
+  const markStore = useMarkStore()
   const popupStore = usePopupStore()
 
   const loading = ref(false)
@@ -75,7 +68,7 @@ function createMapLayer() {
             })
             // 检测点位是否已被标记，若标记则为该点位着色
             const layerId = marker.options.data?.id
-            if (layerId != null && isMarkedLayer(layerId)) {
+            if (layerId != null && markStore.isMarked(layerId)) {
               layerMark(marker)
             }
           })
@@ -91,7 +84,7 @@ function createMapLayer() {
           const marker = layer as TypedMarker
           layerMark(marker, 'on')
           const layerId = marker.options.data?.id
-          if (layerId != null && isMarkedLayer(layerId)) {
+          if (layerId != null && markStore.isMarked(layerId)) {
             layerMark(marker)
           }
         })
@@ -122,7 +115,7 @@ function createMapLayer() {
           const marker = layer as TypedMarker
           layerMark(marker, 'on')
           const layerId = marker.options.data?.id
-          if (layerId != null && isMarkedLayer(layerId)) {
+          if (layerId != null && markStore.isMarked(layerId)) {
             layerMark(marker)
           }
         })
@@ -132,34 +125,6 @@ function createMapLayer() {
       }
     }
     loading.value = false
-  }
-
-  // 点位的计数功能
-  function markCount() {
-    if (localStorage.getItem(markedLayersKey) != null) {
-      const arr = getMarkedLayers()
-      queryItemLayerById({
-        markerIdList: arr,
-      }).then((res) => {
-        for (const i of res.data.data) {
-          for (const j of i.itemList) {
-            if (j.count == 1) {
-              if (!mapStore.layerCount.get(j.itemId)) {
-                mapStore.layerCount.set(j.itemId, 1)
-              }
-              else {
-                mapStore.layerCount.set(
-                  j.itemId,
-                  mapStore.layerCount.get(j.itemId)! + 1,
-                )
-              }
-            }
-          }
-        }
-        const count = JSON.stringify([...mapStore.layerCount])
-        localStorage.setItem(markedCountKey, count)
-      })
-    }
   }
 
   // 查询并生成该地区的传送点
@@ -255,26 +220,6 @@ function createMapLayer() {
     }
   }
 
-  // 应用读档数据：合并标记点位、刷新图层与计数
-  function applySaveData(data: SavePayload) {
-    setMarkedLayers([])
-    const localData = new Set(getMarkedLayers())
-    let saveData = JSON.parse(data.files.Data_KYJG.content)
-    for (const i in saveData) {
-      saveData[i] = parseInt(saveData[i])
-    }
-    saveData = new Set(saveData)
-    const newData = Array.from(new Set([
-      ...localData,
-      ...saveData,
-    ]))
-    setMarkedLayers(newData)
-    refreshLayerGroup()
-    localStorage.setItem(markedCountKey, JSON.stringify([]))
-    mapStore.layerCount = new Map()
-    markCount()
-  }
-
   // 切换点位的显隐状态
   function opacitySwitch() {
     opacityState.value = !opacityState.value
@@ -345,9 +290,7 @@ function createMapLayer() {
     undergroundOpacity,
     undergroundShow,
     switchLayerGroup,
-    applySaveData,
     refreshLayerGroup,
-    markCount,
     teleportLayerInit,
     teleportSwitch,
     opacitySwitch,

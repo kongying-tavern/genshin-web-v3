@@ -16,9 +16,9 @@ import {
 } from 'src/service/baseRequest'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
-import { getMarkedLayers } from 'src/utils/storage'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -65,6 +65,7 @@ interface MarkerInfo {
 /** URL 参数定位：解析 query、加载目标图层、定位并打开弹窗。 */
 export function useUrlTarget(deps: UrlTargetDeps) {
   const mapStore = useMapStore()
+  const markStore = useMarkStore()
   const popupStore = usePopupStore()
   let pendingQuery: TargetQuery | null = null
   let applied = false
@@ -139,7 +140,7 @@ export function useUrlTarget(deps: UrlTargetDeps) {
             },
           })
           const markerId = marker.options.data?.id
-          if (markerId != null && getMarkedLayers().includes(markerId)) {
+          if (markerId != null && markStore.isMarked(markerId)) {
             layerMark(marker as unknown as Parameters<typeof layerMark>[0])
           }
         })

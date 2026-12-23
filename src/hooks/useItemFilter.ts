@@ -8,6 +8,7 @@ import {
 } from 'src/service/baseRequest'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMarkStore } from 'src/stores/markStore'
 import { clearLayers } from 'src/utils/mapRenderer'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useClientNotice } from './useClientNotice'
@@ -18,6 +19,7 @@ export function useItemFilter() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const mapLayer = useMapLayer()
+  const markStore = useMarkStore()
   const { showNotice } = useClientNotice()
 
   const selectedItemList = computed(() => mapStore.selectedItemList)
@@ -180,7 +182,7 @@ export function useItemFilter() {
 
   // 计算计数的点位数量，反映到物品选择器上
   function countLayer(item: ItemRecord) {
-    return mapStore.layerCount.get(item.id) ?? 0
+    return markStore.layerCount.get(item.id) ?? 0
   }
 
   watch(() => areaStore.selectedChildArea, (val) => {

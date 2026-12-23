@@ -8,7 +8,6 @@ export const useMapStore = defineStore('map', () => {
   const teleportList = ref<ItemRecord[]>([])
   const iconList = ref<IconRecord[]>([])
   const iconFallbacks = ref<Record<string | number, string>>({})
-  const layerCount = ref(new Map<number, number>())
 
   // 图标查找的唯一来源：加载失败的图标由覆盖表兜底为默认图
   const iconUrlOf = computed(() => (iconId: string | number | undefined) => {
@@ -32,7 +31,6 @@ export const useMapStore = defineStore('map', () => {
     teleportList,
     iconList,
     iconFallbacks,
-    layerCount,
     iconUrlOf,
     markIconFallback,
   }

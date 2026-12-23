@@ -1,6 +1,7 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { useAuthStore } from 'src/stores/authStore'
+import { useMarkStore } from 'src/stores/markStore'
 import { onMounted, ref } from 'vue'
 import {
   addGiteeGist,
@@ -8,9 +9,8 @@ import {
   editGiteeGist,
   getGiteeGist,
 } from '../service/giteeRequest'
-import { markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
+import { saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { createNotify } from '../utils/notify'
-import { getMarkedLayers } from '../utils/storage'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
 import { useMapLayer } from './useMapLayer'
 
@@ -29,6 +29,7 @@ function pickSaveRows(gists: SaveGist[]): SaveGist[] {
 export function useSaveData() {
   const $q = useQuasar()
   const authStore = useAuthStore()
+  const markStore = useMarkStore()
   const mapLayer = useMapLayer()
 
   const saveId = ref<string | null>('')
@@ -137,10 +138,8 @@ export function useSaveData() {
       return
     }
     loading.value = true
-    const markedLayers = getMarkedLayers().map(id => id.toString())
-    const markedTimelayers = JSON.parse(
-      localStorage.getItem(markedTimeLayersKey) || '[]',
-    )
+    const markedLayers = markStore.getMarkedIdStrings()
+    const markedTimelayers = markStore.getTimeLayers()
     const updateData = {
       id: saveId.value,
       files: {
@@ -221,7 +220,10 @@ export function useSaveData() {
     localStorage.setItem(saveIdKey, targetId)
     const cloudData = res.data.find((item: SaveGist) => item.id == targetId)
     localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
-    mapLayer.applySaveData(cloudData)
+    markStore.applySaveContent(cloudData.files.Data_KYJG.content)
+    mapLayer.refreshLayerGroup()
+    markStore.resetLayerCount()
+    void markStore.refreshLayerCount()
     authStore.saveWindow = false
     createNotify('读取成功')
     loading.value = false
@@ -242,7 +244,7 @@ export function useSaveData() {
   onMounted(() => {
     saveId.value = localStorage.getItem(saveIdKey)
     querySaves().then(() => {
-      const localSavedLayers = getMarkedLayers()
+      const localSavedLayers = markStore.markedIds
       if (saveId.value == null) {
         if (localSavedLayers.length != 0) {
           alert('检测到你有本地存档未上传至云端，已自动为您新建存档')
@@ -259,10 +261,8 @@ export function useSaveData() {
               createNotify('新存档创建成功！')
               saveId.value = res.data.id
               localStorage.setItem(saveIdKey, res.data.id)
-              const markedLayers = getMarkedLayers()
-              const markedTimelayers = JSON.parse(
-                localStorage.getItem(markedTimeLayersKey) || '[]',
-              )
+              const markedLayers = markStore.getMarkedIdStrings()
+              const markedTimelayers = markStore.getTimeLayers()
               const updateData = {
                 id: saveId.value ?? '',
                 files: {

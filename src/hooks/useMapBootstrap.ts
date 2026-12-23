@@ -5,10 +5,11 @@ import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useConfigStore } from 'src/stores/configStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMarkStore } from 'src/stores/markStore'
 import { drawMap } from 'src/utils/mapRenderer'
 import { onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
+import { selectedAreaKey } from '../shared/storageKeys'
 import { useMapLayer } from './useMapLayer'
 import { useUrlTarget } from './useUrlTarget'
 
@@ -19,6 +20,7 @@ export function useMapBootstrap() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const configStore = useConfigStore()
+  const markStore = useMarkStore()
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
   const urlTarget = useUrlTarget({
@@ -30,9 +32,9 @@ export function useMapBootstrap() {
     configStore.load().then(() => {
       drawMap(configStore.tiles)
       mapLayer.initChestGroup()
-      initMarkedStorage()
+      markStore.initStorage()
       mapLayer.opacitySwitch()
-      mapLayer.markCount()
+      markStore.refreshLayerCount()
     })
 
     setInterval(ensureVisitorToken, 300e3)
@@ -75,16 +77,4 @@ export function useMapBootstrap() {
       mapLayer.teleportLayerInit()
     }
   })
-}
-
-function initMarkedStorage() {
-  if (localStorage.getItem(markedLayersKey) == null) {
-    localStorage.setItem(markedLayersKey, JSON.stringify([]))
-  }
-  if (localStorage.getItem(markedTimeLayersKey) == null) {
-    localStorage.setItem(markedTimeLayersKey, JSON.stringify({}))
-  }
-  if (localStorage.getItem(markedCountKey) == null) {
-    localStorage.setItem(markedCountKey, JSON.stringify([]))
-  }
 }
