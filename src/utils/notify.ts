@@ -32,6 +32,9 @@ export function emitAppNotice(
 
 /** 把 axios 请求错误转成统一提示信号。 */
 export function notifyRequestError(error: unknown): void {
+  if ((error as { noticeShown?: boolean } | null)?.noticeShown) {
+    return
+  }
   const err = error as {
     response?: { status?: number, statusText?: string }
     request?: unknown

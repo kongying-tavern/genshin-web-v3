@@ -16,6 +16,15 @@ export class TokenExpiredError extends Error {
   }
 }
 
+/** 接口业务码错误，提示已在响应拦截器发出，避免下游重复提示。 */
+export class ApiBusinessError extends Error {
+  readonly noticeShown = true
+
+  constructor(message: string) {
+    super(message)
+  }
+}
+
 type TokenExpiredListener = () => void
 const tokenExpiredListeners = new Set<TokenExpiredListener>()
 
@@ -43,12 +52,12 @@ api.interceptors.response.use(
   (res) => {
     if (res.data?.errorStatus != null && res.data.errorStatus != 200) {
       emitAppNotice(`${res.data.code} ${res.data.message}`, 'negative')
-      return Promise.reject(new Error(`${res.data.message}`))
+      return Promise.reject(new ApiBusinessError(`${res.data.message}`))
     }
     return res
   },
   (error) => {
-    if (error instanceof TokenExpiredError) {
+    if (error instanceof TokenExpiredError || error instanceof ApiBusinessError) {
       return Promise.reject(error)
     }
     notifyRequestError(error)
