@@ -1,6 +1,6 @@
 import type { ImageOverlay, LatLngBoundsExpression, Layer, PolylineOptions } from 'leaflet'
 import _ from 'lodash'
-import { map, mapBounds, mapOptions } from 'src/shared/mapState'
+import { map, mapBounds } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useConfigStore } from 'src/stores/configStore'
 import { useOverlayStore } from 'src/stores/overlayStore'
@@ -10,7 +10,6 @@ import {
   getMapPluginConfig,
 } from 'src/utils/mapFactory'
 import { layerGroupRegister } from 'src/utils/mapLayer'
-import { buildOverlayBaseConfig } from 'src/utils/overlayConfig'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 
 /** 分层遮罩的启用、配置派生与 Leaflet 图层同步。 */
@@ -44,17 +43,6 @@ export function useOverlayControl() {
 
     return overlayOptions.value?.overlayMaskOpacity ?? overlayMaskOpacityDefault
   })
-
-  const overlayBaseConfig = computed(() => buildOverlayBaseConfig({
-    plugins: configStore.plugins,
-    tiles: configStore.tiles,
-    areaMapCode: areaStore.areaMapCode,
-    overlayCode: mapOptions.value?.code || '',
-  }))
-
-  watch(overlayBaseConfig, (config) => {
-    overlayStore.setBaseConfig(config)
-  }, { immediate: true })
 
   const overlayLayerHandle = ref(layerGroupRegister())
   const tileLayerHandle = ref(layerGroupRegister())

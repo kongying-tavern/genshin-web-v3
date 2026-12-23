@@ -1,23 +1,35 @@
-import type { OverlaySection, OverlaySelectable } from 'src/utils/overlayConfig'
+import type { OverlaySelectable } from 'src/utils/overlayConfig'
 import _ from 'lodash'
 import { defineStore } from 'pinia'
+import { mapOptions } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
-import { toQuasarSelectionConfig } from 'src/utils/overlayConfig'
-import { computed, ref } from 'vue'
+import { useConfigStore } from 'src/stores/configStore'
+import {
+  buildOverlayBaseConfig,
+  toQuasarSelectionConfig,
+} from 'src/utils/overlayConfig'
+import { computed, ref, watch } from 'vue'
 
 type OverlaySelection = string | string[] | null
 
 /** 分层遮罩的面板状态、选择结果与配置派生。 */
 export const useOverlayStore = defineStore('overlay', () => {
   const areaStore = useAreaStore()
+  const configStore = useConfigStore()
 
   const overlayCardVisible = ref(false)
   const overlayAreaTab = ref('')
   const overlaySelections = ref<Record<string, OverlaySelection[]>>({})
-  const baseConfig = ref<OverlaySection[]>([])
+
+  const overlayBaseConfig = computed(() => buildOverlayBaseConfig({
+    plugins: configStore.plugins,
+    tiles: configStore.tiles,
+    areaMapCode: areaStore.areaMapCode,
+    overlayCode: mapOptions.value?.code || '',
+  }))
 
   const overlaySelectionConfig = computed(() =>
-    toQuasarSelectionConfig(baseConfig.value),
+    toQuasarSelectionConfig(overlayBaseConfig.value),
   )
 
   const overlaySelectionIds = computed(() => {
@@ -49,7 +61,7 @@ export const useOverlayStore = defineStore('overlay', () => {
 
   const overlayConfigMap = computed(() => {
     const configMap: Record<string, OverlaySelectable> = {}
-    for (const configSection of baseConfig.value) {
+    for (const configSection of overlayBaseConfig.value) {
       const configOverlays = configSection?.overlays || []
       for (const configGroup of configOverlays) {
         const configGroupChildren = configGroup.children || []
@@ -68,7 +80,7 @@ export const useOverlayStore = defineStore('overlay', () => {
   const overlayInitState = computed(() => {
     const overlayInitDataMap: Record<string, Array<string | string[] | null>> = {}
 
-    for (const configSection of baseConfig.value) {
+    for (const configSection of overlayBaseConfig.value) {
       const configAreaCode = configSection?.area?.code || ''
       const configOverlays = configSection?.overlays || []
       const overlayInitData = []
@@ -113,11 +125,6 @@ export const useOverlayStore = defineStore('overlay', () => {
     overlaySelections.value = _.cloneDeep(overlayInitState.value)
   }
 
-  function setBaseConfig(sections: OverlaySection[]) {
-    baseConfig.value = sections
-    init()
-  }
-
   function initGroup(areaCode = '', groupIndex = -1) {
     if (
       overlaySelections.value[areaCode]
@@ -129,6 +136,9 @@ export const useOverlayStore = defineStore('overlay', () => {
     }
   }
 
+  // 底图或配置变化时重置选择态，避免保留失效的叠层 id
+  watch(overlayBaseConfig, () => init(), { immediate: true })
+
   return {
     overlayCardVisible,
     overlayAreaTab,
@@ -138,8 +148,6 @@ export const useOverlayStore = defineStore('overlay', () => {
     overlaySelectionCounts,
     overlayConfigMap,
     overlaySelectedItemCount,
-    init,
-    setBaseConfig,
     initGroup,
   }
 })
