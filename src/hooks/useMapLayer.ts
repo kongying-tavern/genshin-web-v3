@@ -29,7 +29,12 @@ function createMapLayer() {
   // 非响应式运行时对象
   let teleportGroup: L.LayerGroup | undefined
   const teleportMap = new Map<string, L.LayerGroup>()
-  let chestGroup: L.LayerGroup
+  let chestGroup: L.LayerGroup | undefined
+
+  // 传送点缓存按地区 code 索引，避免名称重名或地区未就绪时撞键
+  function teleportAreaKey() {
+    return areaStore.selectedChildArea.code || ''
+  }
 
   // 按请求目标分别维护序号：并发勾选多个物品时，
   // 只丢弃同一目标上的旧响应，不误伤其他物品先发后到的合法响应
@@ -68,6 +73,10 @@ function createMapLayer() {
           const iconUrl = mapStore.iconUrlOf(value.item.iconId)
           let layerGroup: L.LayerGroup
           if (typeIds.includes(10) || typeIds.includes(11)) {
+            if (!chestGroup) {
+              endRequest(requestKey, seq, false)
+              return
+            }
             layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
           }
           else {
@@ -149,8 +158,9 @@ function createMapLayer() {
     if (teleportGroup != null) {
       map.value?.removeLayer(teleportGroup)
     }
+    const areaKey = teleportAreaKey()
     if (
-      !teleportMap.has(`${areaStore.selectedChildArea.name}`)
+      !teleportMap.has(areaKey)
     ) {
       // 若无缓存，则从传送点位列表中找到所有传送点位类，由于传送点位有不同的类型（锚点/秘境），需要为不同的点位类型建立不同的对象
       const requestKey = 'teleport'
@@ -202,10 +212,7 @@ function createMapLayer() {
             },
           })
         })
-        teleportMap.set(
-          `${areaStore.selectedChildArea.name}`,
-          layerGroup,
-        )
+        teleportMap.set(areaKey, layerGroup)
         teleportGroup = layerGroup
         map.value?.addLayer(teleportGroup)
       }).catch(() => {
@@ -216,9 +223,7 @@ function createMapLayer() {
       if (teleportGroup) {
         map.value?.removeLayer(teleportGroup)
       }
-      teleportGroup = teleportMap.get(
-        `${areaStore.selectedChildArea.name}`,
-      )
+      teleportGroup = teleportMap.get(areaKey)
       if (teleportGroup) {
         map.value?.addLayer(teleportGroup)
       }
