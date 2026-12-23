@@ -1,12 +1,15 @@
 <!-- 地图左下侧开关组，横竖屏布局共用 -->
 <script setup lang="ts">
 import { useMapLayer } from '../hooks/useMapLayer'
+import { useMapViewStore } from '../stores/mapViewStore'
 
 const {
   teleportState,
   opacityState,
   undergroundOpacity,
   undergroundShow,
+} = useMapViewStore()
+const {
   teleportSwitch,
   opacitySwitch,
   undergroundOpacitySwitch,

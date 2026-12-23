@@ -4,6 +4,7 @@ import { useQuasar } from 'quasar'
 import { isOfficialClient } from 'src/shared/buildEnv'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useAuthStore } from 'src/stores/authStore'
+import { useMapViewStore } from 'src/stores/mapViewStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
@@ -11,7 +12,6 @@ import SaveDialog from '../components/SaveDialogs.vue'
 import { useEasterEgg } from '../hooks/useEasterEgg'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
-import { useMapLayer } from '../hooks/useMapLayer'
 import LandscapeLayout from '../layouts/LandscapeLayout.vue'
 import PortraitLayout from '../layouts/PortraitLayout.vue'
 import { onTokenExpired } from '../service/api'
@@ -36,7 +36,7 @@ watch(popupWindowRef, (el) => {
   popupStore.windowDom = el
 }, { immediate: true })
 
-const { loading } = useMapLayer()
+const { loading } = useMapViewStore()
 
 // 凭证过期由 UI 层统一提示与刷新，请求层只发出信号
 onScopeDispose(onTokenExpired(() => {

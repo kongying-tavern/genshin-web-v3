@@ -6,6 +6,7 @@ import { clusterIconUrl, defaultIconUrl } from 'src/shared/imageUrls'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMapViewStore } from 'src/stores/mapViewStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import {
@@ -15,19 +16,13 @@ import {
   subGroupRegister,
 } from 'src/utils/mapLayer'
 import { setMapOpacity, setUndergroundOpacity } from 'src/utils/mapPane'
-import { ref } from 'vue'
 
 function createMapLayer() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const markStore = useMarkStore()
   const popupStore = usePopupStore()
-
-  const loading = ref(false)
-  const teleportState = ref(false)
-  const opacityState = ref(true)
-  const undergroundOpacity = ref(false)
-  const undergroundShow = ref(false)
+  const mapViewStore = useMapViewStore()
 
   // 非响应式运行时对象
   let teleportGroup: L.LayerGroup | undefined
@@ -41,7 +36,7 @@ function createMapLayer() {
     if (value.type == 1) {
       // 如果没有点位缓存，则请求点位信息
       if (!mapLayerMap.value.has(value.item.id)) {
-        loading.value = true
+        mapViewStore.loading = true
         queryItemLayerInfoList({
           typeIdList: [],
           areaIdList: [],
@@ -75,7 +70,7 @@ function createMapLayer() {
           })
           map.value?.addLayer(layerGroup)
           mapLayerMap.value.set(value.item.id, layerGroup as L.LayerGroup)
-          loading.value = false
+          mapViewStore.loading = false
         })
         // 否则使用缓存，直接从点位组 map 对象中调取对应的点位组
       }
@@ -105,7 +100,7 @@ function createMapLayer() {
 
   // 刷新点位的状态
   function refreshLayerGroup() {
-    loading.value = true
+    mapViewStore.loading = true
     for (const i of mapLayerMap.value.keys()) {
       if (
         mapStore.selectedItemList.find(item => item.id == i)
@@ -125,7 +120,7 @@ function createMapLayer() {
         }
       }
     }
-    loading.value = false
+    mapViewStore.loading = false
   }
 
   // 查询并生成该地区的传送点
@@ -137,7 +132,7 @@ function createMapLayer() {
       !teleportMap.has(`${areaStore.selectedChildArea.name}`)
     ) {
       // 若无缓存，则从传送点位列表中找到所有传送点位类，由于传送点位有不同的类型（锚点/秘境），需要为不同的点位类型建立不同的对象
-      loading.value = true
+      mapViewStore.loading = true
       const itemList: number[] = []
       const iconItemList: Array<{ itemId: number, itemName: string, iconUrl: string }> = []
       for (const i of mapStore.teleportList) {
@@ -194,7 +189,7 @@ function createMapLayer() {
         )
         teleportGroup = layerGroup
         map.value?.addLayer(teleportGroup)
-        loading.value = false
+        mapViewStore.loading = false
       })
     }
     else {
@@ -212,8 +207,8 @@ function createMapLayer() {
 
   // 切换传送点位显隐
   function teleportSwitch() {
-    teleportState.value = !teleportState.value
-    if (teleportState.value) {
+    mapViewStore.teleportState = !mapViewStore.teleportState
+    if (mapViewStore.teleportState) {
       teleportLayerInit()
     }
     else if (teleportGroup) {
@@ -223,14 +218,14 @@ function createMapLayer() {
 
   // 切换点位的显隐状态
   function opacitySwitch() {
-    opacityState.value = !opacityState.value
-    setMapOpacity(opacityState.value)
+    mapViewStore.opacityState = !mapViewStore.opacityState
+    setMapOpacity(mapViewStore.opacityState)
   }
 
   // 切换分层点位的显隐状态
   function undergroundOpacitySwitch() {
-    undergroundOpacity.value = !undergroundOpacity.value
-    setUndergroundOpacity(undergroundOpacity.value)
+    mapViewStore.undergroundOpacity = !mapViewStore.undergroundOpacity
+    setUndergroundOpacity(mapViewStore.undergroundOpacity)
   }
 
   // 创建点位聚合组
@@ -260,11 +255,6 @@ function createMapLayer() {
   }
 
   return {
-    loading,
-    teleportState,
-    opacityState,
-    undergroundOpacity,
-    undergroundShow,
     switchLayerGroup,
     refreshLayerGroup,
     teleportLayerInit,

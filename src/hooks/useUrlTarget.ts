@@ -16,12 +16,12 @@ import {
 } from 'src/service/baseRequest'
 import { map, mapLayerMap } from 'src/shared/mapState'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMapViewStore } from 'src/stores/mapViewStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
 import { revealClusterMarker, revealMarkerWhenSettled } from 'src/utils/markerReveal'
 import { onScopeDispose } from 'vue'
-import { useMapLayer } from './useMapLayer'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -62,7 +62,7 @@ interface MarkerInfo {
 
 /** URL 参数定位：解析 query、加载目标图层、定位并打开弹窗。 */
 export function useUrlTarget() {
-  const mapLayer = useMapLayer()
+  const mapViewStore = useMapViewStore()
   const mapStore = useMapStore()
   const markStore = useMarkStore()
   const popupStore = usePopupStore()
@@ -80,7 +80,7 @@ export function useUrlTarget() {
   })
 
   const setLoading = (value: boolean) => {
-    mapLayer.loading.value = value
+    mapViewStore.loading = value
   }
 
   // 按坐标定位

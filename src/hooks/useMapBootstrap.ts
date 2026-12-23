@@ -6,6 +6,7 @@ import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useConfigStore } from 'src/stores/configStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { useMapViewStore } from 'src/stores/mapViewStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { drawMap } from 'src/utils/mapRenderer'
 import { onMounted, onUnmounted, watch } from 'vue'
@@ -22,6 +23,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
   const areaStore = useAreaStore()
   const configStore = useConfigStore()
   const markStore = useMarkStore()
+  const mapViewStore = useMapViewStore()
   let visitorTokenTimer: ReturnType<typeof setInterval> | undefined
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
@@ -32,7 +34,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
     const areaCode = areaStore.selectedChildArea?.code || ''
     const pluginConfig = configStore.plugins[areaCode]
     const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
-    mapLayer.undergroundShow.value = pluginExtra.includes('underground')
+    mapViewStore.undergroundShow = pluginExtra.includes('underground')
 
     const { redrawMap } = drawMap(
       configStore.tiles,
@@ -48,7 +50,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
       chestGroup.addTo(map.value as LeafletMap)
     }
 
-    if (mapLayer.undergroundOpacity.value) {
+    if (mapViewStore.undergroundOpacity) {
       mapLayer.undergroundOpacitySwitch()
     }
     // 底图就绪后处理 URL 定位参数（内部保证只执行一次）
@@ -86,7 +88,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
   })
 
   watch(() => mapStore.teleportList, () => {
-    if (mapLayer.teleportState.value) {
+    if (mapViewStore.teleportState) {
       mapLayer.teleportLayerInit()
     }
   })
