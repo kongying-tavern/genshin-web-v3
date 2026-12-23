@@ -64,13 +64,9 @@ export function setMarkedLayers(ids: MarkedLayerId[]): void {
   writeJson(markedLayersKey, ids)
 }
 
-export function isMarkedLayer(id: MarkedLayerId): boolean {
-  return getMarkedLayers().includes(id)
-}
-
 /** 标记时间层的原始内容，供云端存档上传时原样序列化。 */
 export function getMarkedTimeLayers(): unknown {
-  return readJson(markedTimeLayersKey, [])
+  return readJson(markedTimeLayersKey, {})
 }
 
 export function getMarkedCount(): MarkedCountEntry[] {

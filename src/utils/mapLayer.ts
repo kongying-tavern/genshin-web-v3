@@ -262,9 +262,6 @@ function layerGroupRegister(gather = true, data: MarkerData[] = [], iconUrl = ''
   layerGroup.addLayers(markers)
   return layerGroup
 }
-function layerGroupRegisterPrototype() {
-  return L.layerGroup()
-}
 function subGroupRegister(parentGroup: L.LayerGroup, data: MarkerData[] = [], iconUrl: string) {
   const markers = []
   for (const i of data) {
@@ -323,7 +320,6 @@ export type { TypedMarker }
 export {
   createIconOptions,
   layerGroupRegister,
-  layerGroupRegisterPrototype,
   layerMark,
   layerRegister,
   subGroupRegister,

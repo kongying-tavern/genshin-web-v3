@@ -29,12 +29,8 @@ function queryItemLayerById(data: unknown) {
 function queryIconList(data: unknown) {
   return defaultRequest(`/icon/get/list`, data)
 }
-function clearCache() {
-  return defaultRequest(`/cache/item`, undefined, 'delete')
-}
 
 export {
-  clearCache,
   queryArea,
   queryIconList,
   queryItemLayerById,

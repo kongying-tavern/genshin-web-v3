@@ -4,7 +4,6 @@ import { queryItemLayerById } from 'src/service/baseRequest'
 import {
   getMarkedCount,
   getMarkedLayers,
-  getMarkedTimeLayers,
   initMarkedStorage,
   setMarkedCount,
   setMarkedLayers,
@@ -52,10 +51,6 @@ export const useMarkStore = defineStore('mark', () => {
   /** 上传存档使用字符串形式的标记 id。 */
   function getMarkedIdStrings(): string[] {
     return markedIds.value.map(id => id.toString())
-  }
-
-  function getTimeLayers(): unknown {
-    return getMarkedTimeLayers()
   }
 
   function persistLayerCount() {
@@ -110,7 +105,6 @@ export const useMarkStore = defineStore('mark', () => {
     toggleMark,
     applySaveContent,
     getMarkedIdStrings,
-    getTimeLayers,
     adjustLayerCount,
     resetLayerCount,
     refreshLayerCount,

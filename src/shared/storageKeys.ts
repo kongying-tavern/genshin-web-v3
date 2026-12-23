@@ -22,6 +22,3 @@ export const saveTimeKey = '_yuanshenmap_save_time'
 export const markedLayersKey = 'marked_layers'
 export const markedTimeLayersKey = 'marked_timelayers'
 export const markedCountKey = 'marked_count'
-
-// 地区
-export const selectedAreaKey = 'area'

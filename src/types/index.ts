@@ -117,7 +117,7 @@ export interface OverlayConfig {
   [key: string]: unknown
 }
 
-/** 已选项变更标记，供 IndexPage 侦听后同步图层 */
+/** 物品勾选变更描述，type 为 1 表示添加、0 表示移除 */
 export interface ChangeItem {
   item: ItemRecord
   type: number

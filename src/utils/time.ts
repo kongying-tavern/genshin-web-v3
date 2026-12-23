@@ -163,21 +163,12 @@ function toUnixSeconds(val: unknown) {
   return _tryParseIso(text) ?? _tryParseHttpDate(text) ?? _tryParseLoose(text)
 }
 
-function nowUnixSeconds() {
-  return Math.floor(Date.now() / 1000)
-}
-
 /** 写入用：转纯数字秒级字符串；无法识别返回空串 */
 function toTimestampString(val: unknown) {
   const sec = toUnixSeconds(val)
   return sec == null
     ? ''
     : String(sec)
-}
-
-/** 写入用：当前时刻的秒级时间戳字符串 */
-function nowTimestampString() {
-  return String(nowUnixSeconds())
 }
 
 /** 展示用：任意输入 → 本地时间文本（唯一格式化出口） */
@@ -190,8 +181,6 @@ function formatTimestamp(val: unknown, pattern = 'YYYY-MM-DD HH:mm:ss') {
 
 export {
   formatTimestamp,
-  nowTimestampString,
-  nowUnixSeconds,
   toTimestampString,
   toUnixSeconds,
 }
