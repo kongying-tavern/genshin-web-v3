@@ -3,13 +3,14 @@
 import { openURL } from 'quasar'
 import { noImageUrl } from 'src/shared/imageUrls'
 import { rythmAranaIsSupported, rythmAranaPlay } from 'src/utils/rythmArana'
+import { ref } from 'vue'
 import { usePopupLayer } from '../hooks/usePopupLayer'
 import { useTts } from '../hooks/useTts'
 
 const tts = useTts()
+const fullImgWindow = ref(false)
 const {
   layerData,
-  fullImgWindow,
   marked,
   teleportType,
   markLayer,

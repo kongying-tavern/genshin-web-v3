@@ -7,7 +7,7 @@ import {
   layerMark,
   updateClusterByMarker,
 } from 'src/utils/mapLayer'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 
 const emptyLayerData: PopupLayerData = {
   markerTitle: '',
@@ -34,7 +34,6 @@ function createPopupLayer() {
 
   // 弹窗内容 DOM，供 Leaflet bindPopup 挂载；由页面模板 ref 写入
   const popupWindowDom = shallowRef<HTMLElement | null>(null)
-  const fullImgWindow = ref(false)
 
   const layerData = computed<PopupLayerData>(
     () => popupStore.handleLayer?.target.options.data ?? emptyLayerData,
@@ -72,7 +71,6 @@ function createPopupLayer() {
       popupWindowDom.value = el
     },
     layerData,
-    fullImgWindow,
     marked,
     teleportType,
     markLayer,
