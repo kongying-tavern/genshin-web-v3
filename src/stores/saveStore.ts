@@ -109,6 +109,9 @@ export const useSaveStore = defineStore('save', () => {
         await loadSaves(true)
       }
     }
+    catch (error) {
+      emitAppNotice(`新建存档失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+    }
     finally {
       actionLoading.value = false
     }
@@ -131,7 +134,9 @@ export const useSaveStore = defineStore('save', () => {
         if (ts) {
           setStorage(saveTimeKey, ts)
         }
-        void loadSaves(true)
+        void loadSaves(true).catch(() => {
+          emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+        })
         changeMark.value = false
       }
     }
@@ -210,13 +215,13 @@ export const useSaveStore = defineStore('save', () => {
     try {
       const res = await getGiteeGist()
       const targetId = data.id
-      setStorage(saveIdKey, targetId)
-      saveId.value = targetId
       const cloudData = (res.data as SaveGist[])
         .find(item => item.id == targetId)
       if (!cloudData) {
         throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
       }
+      setStorage(saveIdKey, targetId)
+      saveId.value = targetId
       setStorage(saveTimeKey, toTimestampString(cloudData.updated_at))
       markStore.applySaveContent(cloudData.files.Data_KYJG.content)
       markStore.resetLayerCount()
@@ -238,6 +243,9 @@ export const useSaveStore = defineStore('save', () => {
         await loadSaves(true)
       }
     }
+    catch (error) {
+      emitAppNotice(`删除失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+    }
     finally {
       actionLoading.value = false
     }
@@ -253,6 +261,7 @@ export const useSaveStore = defineStore('save', () => {
     try {
       const created = await addGiteeGist(emptySavePayload())
       if (created.status != 201) {
+        emitAppNotice('新建存档失败，请稍后重试', 'negative')
         return
       }
       emitAppNotice('新存档创建成功！')
@@ -264,8 +273,11 @@ export const useSaveStore = defineStore('save', () => {
       })
       if (updated.status == 200) {
         emitAppNotice('已读取存档')
-        const res = await getGiteeGist()
-        saveData.value = pickSaveRows(res.data)
+        setStorage(saveTimeKey, toTimestampString(updated.data?.updated_at || created.data?.updated_at))
+        await loadSaves(true)
+      }
+      else {
+        emitAppNotice('上传本地存档失败，请稍后重试', 'negative')
       }
     }
     finally {

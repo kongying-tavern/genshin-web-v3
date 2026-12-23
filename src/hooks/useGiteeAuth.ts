@@ -39,7 +39,9 @@ function createGiteeAuth() {
   function initSaves() {
     void saveStore.loadSaves()
       .then(() => saveStore.syncLocalSaveOnStartup())
-      .catch(() => {})
+      .catch(() => {
+        emitAppNotice('存档列表加载失败，请稍后重试', 'negative')
+      })
   }
 
   function persistToken(res: GiteeTokenResponse) {
@@ -51,7 +53,7 @@ function createGiteeAuth() {
   }
 
   function obtainToken(request: ReturnType<typeof getGiteeToken>) {
-    void request.then(persistToken).catch(() => {
+    void request.then(persistToken, () => {
       emitAppNotice('登录凭证获取失败，请稍后重试', 'negative')
     })
   }

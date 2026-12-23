@@ -83,7 +83,8 @@ export function useSaveData() {
         alert(error.message)
         return
       }
-      throw error
+      notifyRequestError(error)
+      return
     }
     mapLayer.refreshLayerGroup()
   }
