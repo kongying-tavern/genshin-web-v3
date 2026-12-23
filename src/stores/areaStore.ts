@@ -1,6 +1,7 @@
 import type { AreaItem } from 'src/types'
 import _ from 'lodash'
 import { defineStore } from 'pinia'
+import { queryArea } from 'src/service/baseRequest'
 import { useConfigStore } from 'src/stores/configStore'
 import { computed, ref } from 'vue'
 
@@ -53,6 +54,24 @@ export const useAreaStore = defineStore('area', () => {
     () => areaListChild.value[0] || {},
   )
 
+  // 地区列表只加载一次，所有调用方共享同一个 promise
+  let loadPromise: Promise<void> | null = null
+
+  function loadAreas() {
+    if (!loadPromise) {
+      loadPromise = queryArea({
+        isTraverse: true,
+        parentId: -1,
+      }).then((res) => {
+        areaList.value = res.data.data || []
+        selectedTopArea.value = areaFirstTop.value
+        selectedArea.value = selectedTopArea.value.name ?? ''
+        selectedChildArea.value = areaFirstChild.value
+      })
+    }
+    return loadPromise
+  }
+
   return {
     areaList,
     selectedArea,
@@ -67,5 +86,6 @@ export const useAreaStore = defineStore('area', () => {
     areaListChildFull,
     areaListChild,
     areaFirstChild,
+    loadAreas,
   }
 })

@@ -1,28 +1,23 @@
 <!-- 地区选择器 -->
 <script setup lang="ts">
 import { useAreaStore } from 'src/stores/areaStore'
-import { useTemplateRef } from 'vue'
-import { useAreaMount } from '../hooks/areaMount'
 import { useAreaSelection } from '../hooks/useAreaSelection'
+import { useEasterEgg } from '../hooks/useEasterEgg'
 
 const areaStore = useAreaStore()
-const areaMountRef = useAreaMount()
 const baseUrl = import.meta.env.BASE_URL
-
-// 秘笈动画节点由本组件持有，再交给彩蛋 hook 绑定动画结束事件
-const easterEggMotionDom = useTemplateRef<HTMLElement>('easterEggMotionDom')
+const { easterEggMotionClass, easterEggMotionHandler } = useEasterEgg()
 
 const {
   areaSelectorShow,
   childAreaShow,
   childAreaHide,
-  easterEggMotionClass,
   switchAreaShow,
   changeArea,
   changeChildArea,
   checkChildArea,
   getCssCode,
-} = useAreaSelection(easterEggMotionDom)
+} = useAreaSelection()
 </script>
 
 <template>
@@ -77,9 +72,9 @@ const {
         <span class="area_selector_background" />
         <span class="area_selector_line">
           <span
-            ref="easterEggMotionDom"
             class="area_selector_icon"
             :class="easterEggMotionClass"
+            @animationend="easterEggMotionHandler"
           />
         </span>
 
@@ -138,51 +133,6 @@ const {
           </div>
         </div>
       </div>
-      <teleport :to="areaMountRef">
-        <div class="area_selector_unfold orientation-portrait">
-          <!-- 父级地区选择器 -->
-          <div class="parent_selector">
-            <div
-              v-for="(item, index) in areaStore.areaListTop"
-              :key="index"
-              class="area_button"
-              :class="{ on: areaStore.selectedTopArea.id == item.id }"
-              @click.stop="changeArea(item, true)"
-            >
-              <div class="area_icon">
-                <div :class="`bg area_${getCssCode(item.code)}`" />
-                <q-img
-                  class="icon"
-                  :src="`${baseUrl}imgs/icons/${getCssCode(item.code)}_off.png`"
-                  no-spinner
-                />
-              </div>
-
-              <!-- 子级地区选择器 -->
-              <div
-                v-if="areaStore.selectedTopArea.id == item.id"
-                class="child_selector"
-                :class="{
-                  on: areaSelectorShow,
-                  off: !areaSelectorShow,
-                }"
-              >
-                <div class="child_area_list">
-                  <div
-                    v-for="(child, index) in areaStore.areaListChild"
-                    :key="index"
-                    class="child_area"
-                    :class="{ on: areaStore.selectedChildArea.id == child.id }"
-                    @click.stop="changeChildArea(child)"
-                  >
-                    {{ child.name }}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </teleport>
     </div>
   </div>
 </template>

@@ -1,4 +1,3 @@
-import type { Ref } from 'vue'
 import { onKeyUp } from '@vueuse/core'
 import { useAreaStore } from 'src/stores/areaStore'
 import { createNotify } from 'src/utils/notify'
@@ -65,8 +64,17 @@ const easterEggOffSeq = [
 const easterEggOffSeqLen = easterEggOffSeq.length
 const easterEggOffSeqStr = easterEggOffSeq.join('|')
 
-/** 秘笈按键序列与动画样式，属于地区选择器的组件私有状态。 */
-export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
+let instance: ReturnType<typeof createEasterEgg> | null = null
+
+/** 秘笈按键监听注册在常驻层，动画样式由横屏地区选择器共享。 */
+export function useEasterEgg() {
+  if (!instance) {
+    instance = createEasterEgg()
+  }
+  return instance
+}
+
+function createEasterEgg() {
   const areaStore = useAreaStore()
   const easterEggSequence = ref<string[]>([])
   const easterEggMotionClass = ref<string[]>([])
@@ -76,12 +84,6 @@ export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
   }
 
   onKeyUp(true, (e) => {
-    const dom = motionDom.value
-    if (dom) {
-      dom.removeEventListener('animationend', easterEggMotionHandler)
-      dom.addEventListener('animationend', easterEggMotionHandler)
-    }
-
     const code = e.code || ''
     if (easterEggKeyIgnore.includes(code)) {
       return
@@ -123,5 +125,5 @@ export function useEasterEgg(motionDom: Ref<HTMLElement | null>) {
     }
   })
 
-  return { easterEggMotionClass }
+  return { easterEggMotionClass, easterEggMotionHandler }
 }

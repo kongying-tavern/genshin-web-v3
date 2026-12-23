@@ -1,40 +1,28 @@
 import type { AreaItem } from 'src/types'
-import type { Ref } from 'vue'
-import { useEasterEgg } from 'src/hooks/useEasterEgg'
-import { queryArea } from 'src/service/baseRequest'
 import { useAreaStore } from 'src/stores/areaStore'
-import { onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useClientNotice } from './useClientNotice'
 
 /** 地区与子地区的选择、显隐切换。 */
-export function useAreaSelection(motionDom: Ref<HTMLElement | null>) {
+export function useAreaSelection() {
   const areaStore = useAreaStore()
   const { showNotice } = useClientNotice()
 
   const areaSelectorShow = ref(false)
   const childAreaShow = ref(true)
-  const childAreaHide = ref(false)
+  const childAreaHide = computed(() => !childAreaShow.value)
 
-  const { easterEggMotionClass } = useEasterEgg(motionDom)
-
-  onMounted(() => {
-    // 查询地区信息
-    queryArea({
-      isTraverse: true,
-      parentId: -1,
-    }).then((res) => {
-      areaStore.areaList = res.data.data || []
-      areaStore.selectedTopArea = areaStore.areaFirstTop
-      changeArea(areaStore.selectedTopArea)
+  // 地区数据就绪后展开选择器，加载本身由 areaStore.loadAreas 幂等负责
+  watch(() => areaStore.areaList.length, (len) => {
+    if (len > 0) {
       areaSelectorShow.value = true
-    })
-  })
+    }
+  }, { immediate: true })
 
   // 切换地区选择器的显隐
   function switchAreaShow() {
     areaSelectorShow.value = !areaSelectorShow.value
     childAreaShow.value = false
-    childAreaHide.value = false
     showNotice()
   }
 
@@ -53,7 +41,6 @@ export function useAreaSelection(motionDom: Ref<HTMLElement | null>) {
       areaStore.selectedChildArea = areaStore.areaFirstChild
     }
     childAreaShow.value = true
-    childAreaHide.value = false
 
     if (autoCloseChild && !resetChild) {
       switchAreaShow()
@@ -72,7 +59,6 @@ export function useAreaSelection(motionDom: Ref<HTMLElement | null>) {
   // 子地区的显示隐藏
   function checkChildArea(e: boolean) {
     childAreaShow.value = e
-    childAreaHide.value = !e
   }
 
   function getCssCode(code = '') {
@@ -84,7 +70,6 @@ export function useAreaSelection(motionDom: Ref<HTMLElement | null>) {
     areaSelectorShow,
     childAreaShow,
     childAreaHide,
-    easterEggMotionClass,
     switchAreaShow,
     changeArea,
     changeChildArea,
