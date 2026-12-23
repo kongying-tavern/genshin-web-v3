@@ -31,22 +31,19 @@ function createMapLayer() {
   const teleportMap = new Map<string, L.LayerGroup>()
   let chestGroup: L.LayerGroup
 
-  // 按请求目标分别维护序号与在途计数：并发勾选多个物品时，
+  // 按请求目标分别维护序号：并发勾选多个物品时，
   // 只丢弃同一目标上的旧响应，不误伤其他物品先发后到的合法响应
   const requestSeqByKey = new Map<string, number>()
-  let pendingRequests = 0
 
   function beginRequest(key: string) {
     const seq = (requestSeqByKey.get(key) ?? 0) + 1
     requestSeqByKey.set(key, seq)
-    pendingRequests += 1
-    mapViewStore.loading = true
+    mapViewStore.beginTask()
     return seq
   }
 
   function endRequest(key: string, seq: number, active: boolean) {
-    pendingRequests -= 1
-    mapViewStore.loading = pendingRequests > 0
+    mapViewStore.endTask()
     return active && requestSeqByKey.get(key) === seq
   }
 
@@ -126,7 +123,6 @@ function createMapLayer() {
 
   // 刷新点位的状态
   function refreshLayerGroup() {
-    mapViewStore.loading = true
     for (const i of mapLayerMap.value.keys()) {
       if (
         mapStore.selectedItemList.find(item => item.id == i)
@@ -146,7 +142,6 @@ function createMapLayer() {
         }
       }
     }
-    mapViewStore.loading = false
   }
 
   // 查询并生成该地区的传送点

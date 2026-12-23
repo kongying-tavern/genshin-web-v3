@@ -86,10 +86,6 @@ export function useUrlTarget() {
     cancelReveal?.()
   })
 
-  const setLoading = (value: boolean) => {
-    mapViewStore.loading = value
-  }
-
   // 按坐标定位
   function focusByPosition(x: string, y: string, z?: string) {
     const lat = Number(x)
@@ -108,19 +104,19 @@ export function useUrlTarget() {
     const markerId = Number(id)
     if (!Number.isFinite(markerId))
       return
-    setLoading(true)
+    mapViewStore.beginTask()
     queryItemLayerById({
       markerIdList: [markerId],
     })
       .then((res) => {
         const marker = res?.data?.data?.[0] as MarkerInfo | undefined
         if (!marker) {
-          setLoading(false)
+          mapViewStore.endTask()
           return
         }
         loadMarkerAndFocus(marker, markerId)
       })
-      .catch(() => setLoading(false))
+      .catch(() => mapViewStore.endTask())
   }
 
   // 加载点位所属物品图层，定位到目标点位并打开弹窗
@@ -164,7 +160,7 @@ export function useUrlTarget() {
         if (itemId != null) {
           mapLayerMap.value.set(itemId, layerGroup)
         }
-        setLoading(false)
+        mapViewStore.endTask()
 
         const matched: ClusterMarker[] = []
         layerGroup.eachLayer((layer) => {
@@ -206,7 +202,7 @@ export function useUrlTarget() {
           }
         }
       })
-      .catch(() => setLoading(false))
+      .catch(() => mapViewStore.endTask())
   }
 
   /**
