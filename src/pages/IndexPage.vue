@@ -12,6 +12,7 @@ import SaveDialog from '../components/SaveDialogs.vue'
 import { useEasterEgg } from '../hooks/useEasterEgg'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
+import { usePopupLayer } from '../hooks/usePopupLayer'
 import LandscapeLayout from '../layouts/LandscapeLayout.vue'
 import PortraitLayout from '../layouts/PortraitLayout.vue'
 import { onTokenExpired } from '../service/api'
@@ -29,11 +30,12 @@ const isLandscape = computed(() => $q.screen.width > 850)
 areaStore.loadAreas()
 useEasterEgg()
 useGiteeAuth()
+const popupLayer = usePopupLayer()
 useMapBootstrap(mapDom)
 
-// 弹窗 DOM 由页面持有，同步给 popupStore 供 Leaflet 绑定与各 hook 复用
+// 弹窗 DOM 由页面持有，同步给弹窗 hook 供 Leaflet 绑定
 watch(popupWindowRef, (el) => {
-  popupStore.windowDom = el
+  popupLayer.popupWindowDom = el
 }, { immediate: true })
 
 const { loading } = useMapViewStore()

@@ -22,6 +22,7 @@ import { usePopupStore } from 'src/stores/popupStore'
 import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
 import { revealClusterMarker, revealMarkerWhenSettled } from 'src/utils/markerReveal'
 import { onScopeDispose } from 'vue'
+import { usePopupLayer } from './usePopupLayer'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -66,6 +67,7 @@ export function useUrlTarget() {
   const mapStore = useMapStore()
   const markStore = useMarkStore()
   const popupStore = usePopupStore()
+  const popupLayer = usePopupLayer()
   let pendingQuery: TargetQuery | null = null
   let applied = false
   let retry = 0
@@ -136,7 +138,7 @@ export function useUrlTarget() {
 
         layerGroup.eachLayer((layer) => {
           const marker = layer as unknown as ClusterMarker
-          const popupDom = popupStore.windowDom
+          const popupDom = popupLayer.popupWindowDom
           if (popupDom) {
             marker.bindPopup(popupDom, {
               offset: L.point(0, -35),
@@ -144,7 +146,7 @@ export function useUrlTarget() {
           }
           marker.on({
             popupopen: (e) => {
-              popupStore.openPopup(e as PopupLayerEvent, layerGroup)
+              popupStore.openPopup(e as PopupLayerEvent)
             },
           })
           const markerId = marker.options.data?.id

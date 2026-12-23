@@ -2,12 +2,10 @@
 <script setup lang="ts">
 import { openURL } from 'quasar'
 import { noImageUrl } from 'src/shared/imageUrls'
-import { usePopupStore } from 'src/stores/popupStore'
 import { rythmAranaIsSupported, rythmAranaPlay } from 'src/utils/rythmArana'
 import { usePopupLayer } from '../hooks/usePopupLayer'
 import { useTts } from '../hooks/useTts'
 
-const popupStore = usePopupStore()
 const tts = useTts()
 const {
   layerData,
@@ -15,6 +13,7 @@ const {
   marked,
   teleportType,
   markLayer,
+  closePopup,
 } = usePopupLayer()
 </script>
 
@@ -97,7 +96,7 @@ const {
         <div class="thumb_sign" />
       </div>
     </div>
-    <div class="close_btn" @click="popupStore.closePopup" />
+    <div class="close_btn" @click="closePopup" />
     <!-- 查看大图弹窗 -->
     <q-dialog v-model="fullImgWindow">
       <q-card style="width: 50vw; height: 50vh">

@@ -16,12 +16,14 @@ import {
   subGroupRegister,
 } from 'src/utils/mapLayer'
 import { setMapOpacity, setUndergroundOpacity } from 'src/utils/mapPane'
+import { usePopupLayer } from './usePopupLayer'
 
 function createMapLayer() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const markStore = useMarkStore()
   const popupStore = usePopupStore()
+  const popupLayer = usePopupLayer()
   const mapViewStore = useMapViewStore()
 
   // 非响应式运行时对象
@@ -54,12 +56,12 @@ function createMapLayer() {
           // 为每个点位绑定点击时弹出弹窗函数
           layerGroup.eachLayer((layer) => {
             const marker = layer as TypedMarker
-            marker.bindPopup(popupStore.windowDom as HTMLElement, {
+            marker.bindPopup(popupLayer.popupWindowDom as HTMLElement, {
               offset: L.point(0, -35),
             })
             marker.on({
               popupopen: (e) => {
-                popupStore.openPopup(e, layerGroup)
+                popupStore.openPopup(e)
               },
             })
             // 检测点位是否已被标记，若标记则为该点位着色
@@ -174,12 +176,12 @@ function createMapLayer() {
         }
         layerGroup.eachLayer((layer) => {
           const marker = layer as TypedMarker
-          marker.bindPopup(popupStore.windowDom as HTMLElement, {
+          marker.bindPopup(popupLayer.popupWindowDom as HTMLElement, {
             offset: L.point(0, 7),
           })
           marker.on({
             popupopen: (e) => {
-              popupStore.openPopup(e, layerGroup)
+              popupStore.openPopup(e)
             },
           })
         })
