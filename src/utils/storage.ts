@@ -20,15 +20,17 @@ export function getCookies(name: string): string | null {
   return Cookies.get(name)
 }
 
+type MarkedLayerId = number | string
+
 /** 已完成（标记）点位的本地存储读取。 */
-export function getMarkedLayers(): unknown[] {
+export function getMarkedLayers(): MarkedLayerId[] {
   return JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
 }
 
-export function setMarkedLayers(ids: unknown[]): void {
+export function setMarkedLayers(ids: MarkedLayerId[]): void {
   localStorage.setItem(markedLayersKey, JSON.stringify(ids))
 }
 
-export function isMarkedLayer(id: unknown): boolean {
+export function isMarkedLayer(id: MarkedLayerId): boolean {
   return getMarkedLayers().includes(id)
 }

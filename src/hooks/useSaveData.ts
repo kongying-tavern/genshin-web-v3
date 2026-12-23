@@ -8,8 +8,9 @@ import {
   editGiteeGist,
   getGiteeGist,
 } from '../service/giteeRequest'
-import { markedLayersKey, markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
+import { markedTimeLayersKey, saveIdKey, saveTimeKey } from '../shared/storageKeys'
 import { createNotify } from '../utils/notify'
+import { getMarkedLayers } from '../utils/storage'
 import { formatTimestamp, toTimestampString, toUnixSeconds } from '../utils/time'
 import { useMapLayer } from './useMapLayer'
 
@@ -136,13 +137,10 @@ export function useSaveData() {
       return
     }
     loading.value = true
-    const markedLayers = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
+    const markedLayers = getMarkedLayers().map(id => id.toString())
     const markedTimelayers = JSON.parse(
       localStorage.getItem(markedTimeLayersKey) || '[]',
     )
-    for (const i in markedLayers) {
-      markedLayers[i] = markedLayers[i].toString()
-    }
     const updateData = {
       id: saveId.value,
       files: {
@@ -244,7 +242,7 @@ export function useSaveData() {
   onMounted(() => {
     saveId.value = localStorage.getItem(saveIdKey)
     querySaves().then(() => {
-      const localSavedLayers = JSON.parse(localStorage.getItem(markedLayersKey) || '[]')
+      const localSavedLayers = getMarkedLayers()
       if (saveId.value == null) {
         if (localSavedLayers.length != 0) {
           alert('检测到你有本地存档未上传至云端，已自动为您新建存档')
@@ -261,9 +259,7 @@ export function useSaveData() {
               createNotify('新存档创建成功！')
               saveId.value = res.data.id
               localStorage.setItem(saveIdKey, res.data.id)
-              const markedLayers = JSON.parse(
-                localStorage.getItem(markedLayersKey) || '[]',
-              )
+              const markedLayers = getMarkedLayers()
               const markedTimelayers = JSON.parse(
                 localStorage.getItem(markedTimeLayersKey) || '[]',
               )
