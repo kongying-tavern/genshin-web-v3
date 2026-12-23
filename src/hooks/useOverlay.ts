@@ -25,10 +25,10 @@ interface OverlaySelectable {
 }
 
 /** 分层遮罩的配置派生、选择与渲染。 */
-export function useOverlay(getArea: () => Partial<AreaItem>) {
+export function useOverlay() {
   const areaStore = useAreaStore()
   const configStore = useConfigStore()
-  const area = computed(() => getArea())
+  const area = computed(() => areaStore.selectedChildArea || {})
 
   const lodashTemplateOptions = {
     interpolate: /\{\{([\s\S]+?)\}\}/g,
@@ -456,7 +456,7 @@ export function useOverlay(getArea: () => Partial<AreaItem>) {
     map.value?.addLayer(overlayLayerHandle.value as unknown as Layer)
   }
 
-  watch(() => overlayBaseConfig.value, overlayInit)
+  watch(overlayBaseConfig, overlayInit)
 
   watch(() => overlaySelectionIds.value, overlayRefresh)
 

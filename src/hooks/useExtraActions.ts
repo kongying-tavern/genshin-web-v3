@@ -6,17 +6,15 @@ import {
   feedbackUrl,
 } from 'src/shared/siteUrls'
 import { useAuthStore } from 'src/stores/authStore'
-import { computed } from 'vue'
-
-interface ExtraActionsDeps {
-  checkLogState: () => void
-}
+import { useGiteeAuth } from './useGiteeAuth'
 
 /** 功能菜单、UA 调试与设备形态判断。 */
-export function useExtraActions(deps: ExtraActionsDeps) {
+export function useExtraActions() {
   const $q = useQuasar()
   const authStore = useAuthStore()
-  const isDesk = computed(() => !!$q.platform.is.desktop)
+  const { checkLogState } = useGiteeAuth()
+  // 设备形态在会话内不变，探测一次即可，无需响应式
+  const isDesk = !!$q.platform.is.desktop
 
   function showUa() {
     $q.dialog({
@@ -69,7 +67,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
           authStore.isLogged ? 'mdi-content-save' : 'mdi-account-outline',
         id: 'save',
         executor: () => {
-          deps.checkLogState()
+          checkLogState()
         },
       },
     ]
@@ -86,7 +84,7 @@ export function useExtraActions(deps: ExtraActionsDeps) {
           ? v.img()
           : v.img
 
-        if (v.desktopOnly && !isDesk.value) {
+        if (v.desktopOnly && !isDesk) {
           return null
         }
         return v

@@ -4,17 +4,16 @@ import { communityUrl, downloadClientUrl, feedbackUrl } from 'src/shared/siteUrl
 import { useAuthStore } from 'src/stores/authStore'
 import { useExtraActions } from '../hooks/useExtraActions'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
-import SaveDialog from './SaveDialogs.vue'
 
 const authStore = useAuthStore()
 const { checkLogState } = useGiteeAuth()
-const { showUa, showBottomSheet } = useExtraActions({ checkLogState })
+const { showUa } = useExtraActions()
 </script>
 
 <template>
   <div>
     <!-- 横向布局 -->
-    <div class="extra_btn row orientation-landscape">
+    <div class="extra_btn row">
       <div
         class="btn feedback"
         @click="openURL(communityUrl)"
@@ -61,29 +60,5 @@ const { showUa, showBottomSheet } = useExtraActions({ checkLogState })
         </q-tooltip>
       </div>
     </div>
-    <!-- 纵向布局 -->
-    <div class="extra_btn row orientation-portrait">
-      <div class="btn" @click="showBottomSheet">
-        <q-avatar
-          square
-          size="64rem"
-          font-size="64rem"
-          text-color="white"
-          icon="mdi-dots-horizontal-circle"
-        />
-        <q-tooltip anchor="center right" self="center left">
-          功能菜单
-        </q-tooltip>
-      </div>
-    </div>
-
-    <q-dialog v-model="authStore.saveWindow">
-      <div style="max-width: 100vw; max-height: 80vh">
-        <SaveDialog />
-      </div>
-    </q-dialog>
   </div>
-  <!-- 功能按钮 -->
 </template>
-
-<style scoped></style>

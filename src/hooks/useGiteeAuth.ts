@@ -9,8 +9,17 @@ import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey } from '../shared/storageKeys'
 
-/** Gitee 授权流程与令牌刷新，状态写入 authStore。 */
+let instance: ReturnType<typeof createGiteeAuth> | null = null
+
+/** Gitee 授权流程与令牌刷新，注册在常驻层，布局与按钮共享同一实例。 */
 export function useGiteeAuth() {
+  if (!instance) {
+    instance = createGiteeAuth()
+  }
+  return instance
+}
+
+function createGiteeAuth() {
   const $q = useQuasar()
   const route = useRoute()
   const router = useRouter()

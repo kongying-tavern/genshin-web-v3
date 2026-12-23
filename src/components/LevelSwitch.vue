@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import type { AreaItem } from 'src/types'
 import { useOverlay } from 'src/hooks/useOverlay'
-
-const props = withDefaults(defineProps<{ area?: Partial<AreaItem> }>(), {
-  area: () => ({}),
-})
 
 const {
   overlayVisible,
@@ -16,7 +11,7 @@ const {
   overlaySelections,
   overlaySelectionCounts,
   overlayInitGroup,
-} = useOverlay(() => props.area)
+} = useOverlay()
 </script>
 
 <template>
