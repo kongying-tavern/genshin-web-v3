@@ -5,6 +5,7 @@ import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
+import { emitAppNotice } from 'src/utils/notify'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -45,8 +46,14 @@ function createGiteeAuth() {
     setStorage(giteeAccessTokenKey, res.data.access_token)
     setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
     setStorage(giteeRefreshTokenKey, res.data.refresh_token)
-    authStore.saveWindow = true
+    saveStore.saveWindow = true
     initSaves()
+  }
+
+  function obtainToken(request: ReturnType<typeof getGiteeToken>) {
+    void request.then(persistToken).catch(() => {
+      emitAppNotice('登录凭证获取失败，请稍后重试', 'negative')
+    })
   }
 
   onMounted(() => {
@@ -61,7 +68,7 @@ function createGiteeAuth() {
       authStore.isLogged
       && getStorage(giteeAccessTokenKey) == null
     ) {
-      getGiteeToken().then(persistToken)
+      obtainToken(getGiteeToken())
     }
     else if (authStore.isLogged) {
       initSaves()
@@ -73,14 +80,14 @@ function createGiteeAuth() {
     if (authStore.isLogged) {
       if (getStorage(giteeAccessTokenKey) != undefined) {
         if (getCookies(giteeAccessExpiresKey) == null) {
-          refreshGiteeToken().then(persistToken)
+          obtainToken(refreshGiteeToken())
         }
         else {
-          authStore.saveWindow = true
+          saveStore.saveWindow = true
         }
       }
       else {
-        getGiteeToken().then(persistToken)
+        obtainToken(getGiteeToken())
       }
     }
     else {

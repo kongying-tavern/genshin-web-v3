@@ -8,7 +8,9 @@ import { useConfigStore } from 'src/stores/configStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { useMapViewStore } from 'src/stores/mapViewStore'
 import { useMarkStore } from 'src/stores/markStore'
+import { usePopupStore } from 'src/stores/popupStore'
 import { drawMap } from 'src/utils/mapRenderer'
+import { emitAppNotice } from 'src/utils/notify'
 import { onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMapLayer } from './useMapLayer'
@@ -22,31 +24,33 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
   const areaStore = useAreaStore()
   const configStore = useConfigStore()
   const markStore = useMarkStore()
+  const popupStore = usePopupStore()
   const mapViewStore = useMapViewStore()
   let visitorTokenTimer: ReturnType<typeof setInterval> | undefined
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
   const urlTarget = useUrlTarget()
 
-  // 按当前地区刷新底图与插件配置，调用前须保证配置已就绪
-  function updateAreaMap() {
+  // 底图重绘后绑定一次弹窗关闭信号，清空弹窗 store 的当前点位
+  function bindPopupClose() {
+    map.value?.on('popupclose', () => popupStore.closePopup())
+  }
+
+  // 按当前地区同步底图视图与图层状态
+  function syncAreaMap(redrawMap: boolean) {
     const areaCode = areaStore.selectedChildArea?.code || ''
     const pluginConfig = configStore.plugins[areaCode]
     const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
     mapViewStore.undergroundShow = pluginExtra.includes('underground')
 
-    const { redrawMap } = drawMap(
-      configStore.tiles,
-      mapDom.value as HTMLElement,
-      areaCode,
-    )
     if (redrawMap) {
+      bindPopupClose()
       // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
       mapStore.selectedItemList = []
-    }
-    const chestGroup = mapLayer.getChestGroup()
-    if (redrawMap && chestGroup && map.value) {
-      chestGroup.addTo(map.value as LeafletMap)
+      const chestGroup = mapLayer.getChestGroup()
+      if (chestGroup && map.value) {
+        chestGroup.addTo(map.value as LeafletMap)
+      }
     }
 
     if (mapViewStore.undergroundOpacity) {
@@ -56,6 +60,17 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
     urlTarget.apply()
   }
 
+  // 按当前地区绘制/重绘底图，调用前须保证配置已就绪
+  function updateAreaMap() {
+    const areaCode = areaStore.selectedChildArea?.code || ''
+    const { redrawMap } = drawMap(
+      configStore.tiles,
+      mapDom.value as HTMLElement,
+      areaCode,
+    )
+    syncAreaMap(redrawMap)
+  }
+
   onMounted(() => {
     urlTarget.apply(route.query)
     void Promise.all([
@@ -63,17 +78,24 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
       areaStore.loadAreas(),
     ]).then(() => {
       const areaCode = areaStore.selectedChildArea?.code || ''
-      drawMap(configStore.tiles, mapDom.value as HTMLElement, areaCode)
+      const { redrawMap } = drawMap(
+        configStore.tiles,
+        mapDom.value as HTMLElement,
+        areaCode,
+      )
       // 配置缺失时无法建图，后续地区切换会在配置就绪后重试
       if (!map.value) {
+        emitAppNotice('地图初始化失败，请刷新页面重试', 'negative')
         return
       }
       mapLayer.initChestGroup()
       markStore.initStorage()
       mapLayer.opacitySwitch()
       void markStore.refreshLayerCount()
-      updateAreaMap()
-    }).catch(() => {})
+      syncAreaMap(redrawMap)
+    }).catch(() => {
+      emitAppNotice('地图初始化失败，请刷新页面重试', 'negative')
+    })
 
     visitorTokenTimer = setInterval(() => {
       void ensureVisitorToken().catch(() => {})

@@ -2,16 +2,16 @@
 <script setup lang="ts">
 import { useQuasar } from 'quasar'
 import { isOfficialClient } from 'src/shared/buildEnv'
-import { useAreaStore } from 'src/stores/areaStore'
-import { useAuthStore } from 'src/stores/authStore'
 import { useMapViewStore } from 'src/stores/mapViewStore'
 import { usePopupStore } from 'src/stores/popupStore'
+import { useSaveStore } from 'src/stores/saveStore'
 import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
 import { useEasterEgg } from '../hooks/useEasterEgg'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
+import { useOverlayControl } from '../hooks/useOverlayControl'
 import { usePopupLayer } from '../hooks/usePopupLayer'
 import LandscapeLayout from '../layouts/LandscapeLayout.vue'
 import PortraitLayout from '../layouts/PortraitLayout.vue'
@@ -19,19 +19,18 @@ import { onTokenExpired } from '../service/api'
 import { createNotify, onAppNotice } from '../utils/notify'
 
 const $q = useQuasar()
-const areaStore = useAreaStore()
-const authStore = useAuthStore()
+const saveStore = useSaveStore()
 const popupStore = usePopupStore()
 const mapDom = useTemplateRef<HTMLElement>('mapDom')
 const popupWindowRef = useTemplateRef<HTMLElement>('popupWindowDom')
 const isLandscape = computed(() => $q.screen.width > 850)
 
 // 常驻层只触发一次加载与事件注册，布局切换不重复执行
-void areaStore.loadAreas().catch(() => {})
 useEasterEgg()
 useGiteeAuth()
 const popupLayer = usePopupLayer()
 useMapBootstrap(mapDom)
+useOverlayControl()
 
 // 弹窗 DOM 由页面持有，同步给弹窗 hook 供 Leaflet 绑定
 watch(popupWindowRef, (el) => {
@@ -66,11 +65,11 @@ onScopeDispose(onAppNotice(({ message, type, position }) => {
     <LandscapeLayout v-if="isLandscape" />
     <PortraitLayout v-else />
     <!-- 地图上点位的弹窗 -->
-    <div v-show="popupStore.windowShow" id="popup_window" ref="popupWindowDom">
+    <div id="popup_window" ref="popupWindowDom">
       <PopupWindow v-if="popupStore.handleLayer" />
     </div>
     <!-- 存档弹窗 -->
-    <q-dialog v-model="authStore.saveWindow">
+    <q-dialog v-model="saveStore.saveWindow">
       <div style="max-width: 100vw; max-height: 80vh">
         <SaveDialog />
       </div>

@@ -1,14 +1,13 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
-import { useAuthStore } from 'src/stores/authStore'
 import { SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
+import { notifyRequestError } from 'src/utils/notify'
 import { computed } from 'vue'
 import { useMapLayer } from './useMapLayer'
 
 /** 存档弹窗的 UI 交互：确认提示、重命名输入与冲突弹窗联动。 */
 export function useSaveData() {
   const $q = useQuasar()
-  const authStore = useAuthStore()
   const saveStore = useSaveStore()
   const mapLayer = useMapLayer()
 
@@ -24,6 +23,9 @@ export function useSaveData() {
     void saveStore.updateSave().catch((error: unknown) => {
       if (error instanceof SaveNotFoundError) {
         alert(error.message)
+      }
+      else {
+        notifyRequestError(error)
       }
     })
   }
@@ -68,7 +70,7 @@ export function useSaveData() {
 
   // 读档：确认未保存改动后，由 store 应用云端标记并刷新本地图层
   async function loadSave(data: SaveGist, skipConfirm = false) {
-    if (!skipConfirm && authStore.changeMark) {
+    if (!skipConfirm && saveStore.changeMark) {
       if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
         return
       }

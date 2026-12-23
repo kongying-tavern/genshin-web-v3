@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { mapOptions } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useConfigStore } from 'src/stores/configStore'
+import { getMapPluginConfig } from 'src/utils/mapFactory'
 import {
   buildOverlayBaseConfig,
   toQuasarSelectionConfig,
@@ -27,6 +28,26 @@ export const useOverlayStore = defineStore('overlay', () => {
     areaMapCode: areaStore.areaMapCode,
     overlayCode: mapOptions.value?.code || '',
   }))
+
+  // 分层遮罩的显示配置由插件配置派生，供面板与 Leaflet 图层同步共享
+  const overlayPluginConfig = computed(() =>
+    getMapPluginConfig(
+      configStore.plugins,
+      areaStore.selectedChildArea?.code || '',
+    ),
+  )
+  const overlayOptions = computed(
+    () => overlayPluginConfig.value.overlayConfig || {},
+  )
+  const overlayVisible = computed(
+    () => Boolean(overlayPluginConfig.value.overlay),
+  )
+  const overlayIcon = computed(() => overlayOptions.value?.panelIcon || '')
+  const overlayIconColorDefault = '#9d9d9d'
+  const overlayIconColor = computed(
+    () => overlayOptions.value?.panelIconColor || overlayIconColorDefault,
+  )
+  const overlayMaskOpacityDefault = 0.55
 
   const overlaySelectionConfig = computed(() =>
     toQuasarSelectionConfig(overlayBaseConfig.value),
@@ -120,6 +141,19 @@ export const useOverlayStore = defineStore('overlay', () => {
     return itemCount
   })
 
+  const overlayMaskOpacity = computed(() => {
+    if (!overlayOptions.value?.overlayMask) {
+      return 1
+    }
+
+    const maskOnSelected = overlayOptions.value?.overlayMaskOnSelected ?? true
+    if (maskOnSelected && overlaySelectedItemCount.value <= 0) {
+      return 1
+    }
+
+    return overlayOptions.value?.overlayMaskOpacity ?? overlayMaskOpacityDefault
+  })
+
   function init() {
     overlayAreaTab.value = areaStore.selectedChildArea?.code || ''
     overlaySelections.value = _.cloneDeep(overlayInitState.value)
@@ -143,6 +177,10 @@ export const useOverlayStore = defineStore('overlay', () => {
     overlayCardVisible,
     overlayAreaTab,
     overlaySelections,
+    overlayVisible,
+    overlayIcon,
+    overlayIconColor,
+    overlayMaskOpacity,
     overlaySelectionConfig,
     overlaySelectionIds,
     overlaySelectionCounts,

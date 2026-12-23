@@ -1,48 +1,14 @@
 import type { ImageOverlay, LatLngBoundsExpression, Layer, PolylineOptions } from 'leaflet'
 import _ from 'lodash'
 import { map, mapBounds } from 'src/shared/mapState'
-import { useAreaStore } from 'src/stores/areaStore'
-import { useConfigStore } from 'src/stores/configStore'
 import { useOverlayStore } from 'src/stores/overlayStore'
-import {
-  addMapOverlay,
-  addMapPolygon,
-  getMapPluginConfig,
-} from 'src/utils/mapFactory'
+import { addMapOverlay, addMapPolygon } from 'src/utils/mapFactory'
 import { layerGroupRegister } from 'src/utils/mapLayer'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 
-/** 分层遮罩的启用、配置派生与 Leaflet 图层同步。 */
+/** 分层遮罩的 Leaflet 图层同步，注册在常驻层，布局切换不重建图层。 */
 export function useOverlayControl() {
-  const areaStore = useAreaStore()
-  const configStore = useConfigStore()
   const overlayStore = useOverlayStore()
-  const area = computed(() => areaStore.selectedChildArea || {})
-
-  const overlayConfig = computed(() =>
-    getMapPluginConfig(configStore.plugins, area.value.code || ''),
-  )
-  const overlayVisible = computed(() => Boolean(overlayConfig.value.overlay))
-  const overlayOptions = computed(() => overlayConfig.value.overlayConfig || {})
-  const overlayIcon = computed(() => overlayOptions.value?.panelIcon || '')
-  const overlayIconColorDefault = '#9d9d9d'
-  const overlayIconColor = computed(
-    () => overlayOptions.value?.panelIconColor || overlayIconColorDefault,
-  )
-
-  const overlayMaskOpacityDefault = 0.55
-  const overlayMaskOpacity = computed(() => {
-    if (!overlayOptions.value?.overlayMask) {
-      return 1
-    }
-
-    const maskOnSelected = overlayOptions.value?.overlayMaskOnSelected ?? true
-    if (maskOnSelected && overlayStore.overlaySelectedItemCount <= 0) {
-      return 1
-    }
-
-    return overlayOptions.value?.overlayMaskOpacity ?? overlayMaskOpacityDefault
-  })
 
   const overlayLayerHandle = ref(layerGroupRegister())
   const tileLayerHandle = ref(layerGroupRegister())
@@ -117,7 +83,7 @@ export function useOverlayControl() {
       {
         fillColor: '#000',
         stroke: false,
-        fillOpacity: 1 - overlayMaskOpacity.value,
+        fillOpacity: 1 - overlayStore.overlayMaskOpacity,
         color: '#000',
         weight: 1,
         zIndex: 200,
@@ -134,7 +100,7 @@ export function useOverlayControl() {
     map.value?.addLayer(overlayLayerHandle.value as unknown as Layer)
   }
 
-  watch(() => overlayStore.overlaySelectionIds, overlayRefresh)
+  watch(() => overlayStore.overlaySelectionIds, overlayRefresh, { immediate: true })
 
   onScopeDispose(() => {
     for (const handle of [
@@ -146,10 +112,4 @@ export function useOverlayControl() {
       map.value?.removeLayer(handle as unknown as Layer)
     }
   })
-
-  return {
-    overlayVisible,
-    overlayIcon,
-    overlayIconColor,
-  }
 }

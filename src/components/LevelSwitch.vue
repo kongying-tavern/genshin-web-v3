@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { useOverlayControl } from 'src/hooks/useOverlayControl'
 import { useOverlayStore } from 'src/stores/overlayStore'
 
-const { overlayVisible, overlayIcon, overlayIconColor } = useOverlayControl()
 const {
+  overlayVisible,
+  overlayIcon,
+  overlayIconColor,
   overlaySelectionConfig,
   overlayCardVisible,
   overlayAreaTab,

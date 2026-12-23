@@ -7,7 +7,6 @@ import {
   getGiteeGist,
 } from 'src/service/giteeRequest'
 import { saveIdKey, saveTimeKey } from 'src/shared/storageKeys'
-import { useAuthStore } from 'src/stores/authStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { emitAppNotice } from 'src/utils/notify'
 import { getMarkedTimeLayers, getStorage, setStorage } from 'src/utils/storage'
@@ -41,17 +40,41 @@ function errorMessage(error: unknown, fallback: string): string {
   return message || fallback
 }
 
-/** 云端存档列表、当前激活存档与冲突态的领域仓储。 */
+/** 新建空存档的请求体。 */
+function emptySavePayload() {
+  return {
+    files: {
+      Data_KYJG: { content: '[]' },
+      Time_KYJG: { content: '{}' },
+    },
+    description: '新的存档',
+  }
+}
+
+/** 云端存档列表、当前激活存档、弹窗与冲突态的领域仓储。 */
 export const useSaveStore = defineStore('save', () => {
-  const authStore = useAuthStore()
   const markStore = useMarkStore()
 
   const saveId = ref<string | null>(getStorage(saveIdKey))
   const saveData = ref<SaveGist[]>([])
+  const saveWindow = ref(false)
+  const changeMark = ref(false)
   const listLoading = ref(false)
   const actionLoading = ref(false)
   const loading = computed(() => listLoading.value || actionLoading.value)
   const conflict = ref<SaveConflict | null>(null)
+
+  /** 当前本地标记生成的存档文件内容。 */
+  function markFiles() {
+    return {
+      Data_KYJG: {
+        content: JSON.stringify(markStore.getMarkedIdStrings()),
+      },
+      Time_KYJG: {
+        content: JSON.stringify(getMarkedTimeLayers()),
+      },
+    }
+  }
 
   const hasLocalUnsynced = computed(
     () => saveId.value == null && markStore.markedIds.length > 0,
@@ -80,13 +103,7 @@ export const useSaveStore = defineStore('save', () => {
   async function addSave() {
     actionLoading.value = true
     try {
-      const res = await addGiteeGist({
-        files: {
-          Data_KYJG: { content: '[]' },
-          Time_KYJG: { content: '{}' },
-        },
-        description: '新的存档',
-      })
+      const res = await addGiteeGist(emptySavePayload())
       if (res.status == 201) {
         emitAppNotice('新存档创建成功！')
         await loadSaves(true)
@@ -105,14 +122,7 @@ export const useSaveStore = defineStore('save', () => {
     try {
       const res = await editGiteeGist({
         id: saveId.value,
-        files: {
-          Data_KYJG: {
-            content: JSON.stringify(markStore.getMarkedIdStrings()),
-          },
-          Time_KYJG: {
-            content: JSON.stringify(getMarkedTimeLayers()),
-          },
-        },
+        files: markFiles(),
       })
       if (res.status == 200) {
         emitAppNotice('保存成功！')
@@ -122,7 +132,7 @@ export const useSaveStore = defineStore('save', () => {
           setStorage(saveTimeKey, ts)
         }
         void loadSaves(true)
-        authStore.changeMark = false
+        changeMark.value = false
       }
     }
     catch (error) {
@@ -210,7 +220,7 @@ export const useSaveStore = defineStore('save', () => {
       setStorage(saveTimeKey, toTimestampString(cloudData.updated_at))
       markStore.applySaveContent(cloudData.files.Data_KYJG.content)
       markStore.resetLayerCount()
-      authStore.saveWindow = false
+      saveWindow.value = false
       emitAppNotice('读取成功')
       void markStore.refreshLayerCount()
     }
@@ -241,13 +251,7 @@ export const useSaveStore = defineStore('save', () => {
     emitAppNotice('检测到你有本地存档未上传至云端，已自动为您新建存档')
     actionLoading.value = true
     try {
-      const created = await addGiteeGist({
-        files: {
-          Data_KYJG: { content: '[]' },
-          Time_KYJG: { content: '{}' },
-        },
-        description: '新的存档',
-      })
+      const created = await addGiteeGist(emptySavePayload())
       if (created.status != 201) {
         return
       }
@@ -256,14 +260,7 @@ export const useSaveStore = defineStore('save', () => {
       setStorage(saveIdKey, created.data.id)
       const updated = await editGiteeGist({
         id: saveId.value ?? '',
-        files: {
-          Data_KYJG: {
-            content: JSON.stringify(markStore.getMarkedIdStrings()),
-          },
-          Time_KYJG: {
-            content: JSON.stringify(getMarkedTimeLayers()),
-          },
-        },
+        files: markFiles(),
       })
       if (updated.status == 200) {
         emitAppNotice('已读取存档')
@@ -279,6 +276,8 @@ export const useSaveStore = defineStore('save', () => {
   return {
     saveId,
     saveData,
+    saveWindow,
+    changeMark,
     loading,
     conflict,
     hasLocalUnsynced,

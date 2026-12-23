@@ -2,12 +2,14 @@
 <script setup lang="ts">
 import { openURL } from 'quasar'
 import { noImageUrl } from 'src/shared/imageUrls'
+import { usePopupStore } from 'src/stores/popupStore'
 import { rythmAranaIsSupported, rythmAranaPlay } from 'src/utils/rythmArana'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { usePopupLayer } from '../hooks/usePopupLayer'
 import { useTts } from '../hooks/useTts'
 
 const tts = useTts()
+const popupStore = usePopupStore()
 const fullImgWindow = ref(false)
 const {
   layerData,
@@ -16,6 +18,10 @@ const {
   markLayer,
   closePopup,
 } = usePopupLayer()
+
+watch(() => popupStore.handleLayer, () => {
+  fullImgWindow.value = false
+})
 </script>
 
 <template>
