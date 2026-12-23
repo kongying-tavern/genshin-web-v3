@@ -30,6 +30,24 @@ export function emitAppNotice(
   noticeListeners.forEach(listener => listener(notice))
 }
 
+/** 把 axios 请求错误转成统一提示信号。 */
+export function notifyRequestError(error: unknown): void {
+  const err = error as {
+    response?: { status?: number, statusText?: string }
+    request?: unknown
+    message?: string
+  }
+  if (err?.response) {
+    emitAppNotice(`${err.response.status} ${err.response.statusText}`, 'negative')
+  }
+  else if (err?.request) {
+    emitAppNotice('链接失败，请稍后重试', 'negative')
+  }
+  else {
+    emitAppNotice(err?.message || '请求失败，请稍后重试', 'negative')
+  }
+}
+
 /** Quasar 通知提示封装。 */
 export function createNotify(
   msg: string,

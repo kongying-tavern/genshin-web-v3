@@ -1,7 +1,7 @@
 import axios from 'axios'
 import { apiBase, isToyBuild } from 'src/shared/buildEnv'
 import { tokenExpireKey, userTokenKey } from '../shared/storageKeys'
-import { createNotify } from '../utils/notify'
+import { notifyRequestError } from '../utils/notify'
 import {
   getCookies,
   getStorage,
@@ -48,18 +48,7 @@ function questRequest() {
       Authorization: `Basic Y2xpZW50OnNlY3JldA==`,
     },
   }).catch((error) => {
-    if (error.response) {
-      createNotify(
-        `${error.response.status} ${error.response.statusText}`,
-        'negative',
-      )
-    }
-    else if (error.request) {
-      createNotify('链接失败，请稍后重试', 'negative')
-    }
-    else {
-      createNotify(error.message, 'negative')
-    }
+    notifyRequestError(error)
     return Promise.reject(error)
   })
 }
