@@ -6,6 +6,7 @@
  *   ?x=...&y=...&z=...  按坐标定位（z 为缩放级别，可省略）
  */
 
+import type { Map as LeafletMap } from 'leaflet'
 import type { PopupLayerEvent } from 'src/types'
 import type { ClusterMarker } from 'src/types/leafletPlugins'
 import type { Ref } from 'vue'
@@ -19,6 +20,8 @@ import { useMapStore } from 'src/stores/mapStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
+import { revealClusterMarker, revealMarkerWhenSettled } from 'src/utils/markerReveal'
+import { onScopeDispose } from 'vue'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -70,6 +73,15 @@ export function useUrlTarget(deps: UrlTargetDeps) {
   let pendingQuery: TargetQuery | null = null
   let applied = false
   let retry = 0
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let cancelReveal: (() => void) | undefined
+
+  onScopeDispose(() => {
+    if (retryTimer !== undefined) {
+      clearTimeout(retryTimer)
+    }
+    cancelReveal?.()
+  })
 
   const setLoading = (value: boolean) => {
     deps.loading.value = value
@@ -167,66 +179,24 @@ export function useUrlTarget(deps: UrlTargetDeps) {
 
           // 聚合状态下 marker 未真正挂到地图上，openPopup 不触发 popupopen，
           // 详情面板就一直隐藏。这里不依赖 zoomToShowLayer 的回调——在本项目
-          // 改造过的 markercluster 上它不会触发——而是直接展开最外层可见的
-          // 父聚合簇（spiderfy）后再 openPopup，真机验证过这样能稳定弹窗。
-          const reveal = () => {
-            if (!map.value || target._popup?.isOpen())
+          // 改造过的 markercluster 上它不会触发——而是等 flyTo 静止后展开聚合簇。
+          function reveal() {
+            if (!map.value || target._popup?.isOpen()) {
               return
-            // 仅在目标点位确实被聚合隐藏（没有独立图标）时才展开聚合簇。
-            // 地图在 zoom 1 已禁用聚合，此时目标本就独立显示，再 spiderfy 反而
-            // 会把它藏起来。
-            if (!target._icon) {
-              let cluster = target.__parent
-              while (cluster && !cluster._icon && cluster.__parent) {
-                cluster = cluster.__parent
-              }
-              if (cluster && typeof cluster.spiderfy === 'function') {
-                cluster.spiderfy()
-                // 本项目的 markercluster 副本把 clusterShow 置为空实现，
-                // spiderfy 时 clusterHide 设置的 opacity 0 不会被恢复，
-                // 子点位会不可见，这里手动恢复。
-                const children
-                  = typeof cluster.getAllChildMarkers === 'function'
-                    ? cluster.getAllChildMarkers()
-                    : []
-                children.forEach((m) => {
-                  if (typeof m.setOpacity === 'function')
-                    m.setOpacity(1)
-                })
-              }
             }
+            revealClusterMarker(target)
             target.openPopup()
           }
+
           if (pos.length === 2 && pos.every(Number.isFinite)) {
             const targetZoom = Math.max(map.value?.getZoom() ?? 0, 1)
             map.value?.flyTo(latLng, targetZoom)
-            // flyTo 动画时长随距离变化（实际可达 2s），固定延时会在动画途中
-            // 提前展开聚合，动画结束后 markercluster 重新聚合又把目标收回簇中，
-            // 弹窗随之关闭、点位消失。这里轮询等待地图真正静止后再展开。
-            let tries = 0
-            let settledTicks = 0
-            const waitSettle = () => {
-              if (!map.value || target._popup?.isOpen())
-                return
-              const center = map.value.getCenter()
-              const zoom = map.value.getZoom()
-              const settled
-                = Math.abs(center.lat - latLng[0]) < 2
-                  && Math.abs(center.lng - latLng[1]) < 2
-                  && Math.abs(zoom - targetZoom) < 0.05
-              // 地图静止后 markercluster 仍会在动画结束时重新聚合一次，
-              // 需再多等一小段稳定时间，否则刚展开的簇会被重置、弹窗被关。
-              settledTicks = settled
-                ? settledTicks + 1
-                : 0
-              if (settledTicks >= 6 || tries >= 80) {
-                reveal()
-                return
-              }
-              tries += 1
-              setTimeout(waitSettle, 100)
-            }
-            setTimeout(waitSettle, 100)
+            cancelReveal = revealMarkerWhenSettled(
+              () => (map.value as LeafletMap | null) ?? undefined,
+              target,
+              latLng,
+              targetZoom,
+            )
           }
           else {
             reveal()
@@ -289,7 +259,7 @@ export function useUrlTarget(deps: UrlTargetDeps) {
     if (!map.value) {
       retry += 1
       if (retry < maxMapRetry) {
-        setTimeout(apply, mapRetryInterval)
+        retryTimer = setTimeout(apply, mapRetryInterval)
       }
       return
     }
