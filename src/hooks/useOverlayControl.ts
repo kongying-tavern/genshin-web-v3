@@ -116,7 +116,7 @@ export function useOverlayControl() {
       ],
       {
         fillColor: '#000',
-        stoke: false,
+        stroke: false,
         fillOpacity: 1 - overlayMaskOpacity.value,
         color: '#000',
         weight: 1,

@@ -63,6 +63,7 @@ const easterEggOffSeq = [
 ]
 const easterEggOffSeqLen = easterEggOffSeq.length
 const easterEggOffSeqStr = easterEggOffSeq.join('|')
+const easterEggMaxSeqLen = Math.max(easterEggOnSeqLen, easterEggOffSeqLen)
 
 let instance: ReturnType<typeof createEasterEgg> | null = null
 
@@ -95,6 +96,12 @@ function createEasterEgg() {
         : []
 
       easterEggSequence.value.push(code)
+      if (easterEggSequence.value.length > easterEggMaxSeqLen) {
+        easterEggSequence.value.splice(
+          0,
+          easterEggSequence.value.length - easterEggMaxSeqLen,
+        )
+      }
       easterEggMotionClass.value = classArr
     }
     else {
