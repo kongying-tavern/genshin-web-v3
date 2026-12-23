@@ -75,7 +75,9 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
       updateAreaMap()
     })
 
-    visitorTokenTimer = setInterval(ensureVisitorToken, 300e3)
+    visitorTokenTimer = setInterval(() => {
+      void ensureVisitorToken().catch(() => {})
+    }, 300e3)
   })
 
   onUnmounted(() => {

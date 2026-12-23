@@ -60,6 +60,7 @@ function questRequest() {
     else {
       createNotify(error.message, 'negative')
     }
+    return Promise.reject(error)
   })
 }
 

@@ -38,7 +38,8 @@ export default route((/* { store, ssrContext } */) => {
   })
   Router.beforeEach((to, _from, next) => {
     trackPageview(to)
-    ensureVisitorToken().then(() => next())
+    // 游客凭证申请失败不阻塞进入页面，由 API 层统一发出错误信号
+    ensureVisitorToken().then(() => next(), () => next())
   })
   return Router
 })
