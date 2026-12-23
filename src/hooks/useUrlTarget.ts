@@ -7,22 +7,14 @@
  */
 
 import type { Map as LeafletMap } from 'leaflet'
-import type { PopupLayerEvent } from 'src/types'
+import type { ItemRecord } from 'src/types'
 import type { ClusterMarker } from 'src/types/leafletPlugins'
-import * as L from 'leaflet'
-import {
-  queryItemLayerById,
-  queryItemLayerInfoList,
-} from 'src/service/baseRequest'
-import { map, mapLayerMap } from 'src/shared/mapState'
-import { useMapStore } from 'src/stores/mapStore'
+import { queryItemLayerById } from 'src/service/baseRequest'
+import { map } from 'src/shared/mapState'
 import { useMapViewStore } from 'src/stores/mapViewStore'
-import { useMarkStore } from 'src/stores/markStore'
-import { usePopupStore } from 'src/stores/popupStore'
-import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
 import { revealClusterMarker, revealMarkerWhenSettled } from 'src/utils/markerReveal'
 import { onScopeDispose } from 'vue'
-import { usePopupLayer } from './usePopupLayer'
+import { useMapLayer } from './useMapLayer'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -64,10 +56,7 @@ interface MarkerInfo {
 /** URL 参数定位：解析 query、加载目标图层、定位并打开弹窗。 */
 export function useUrlTarget() {
   const mapViewStore = useMapViewStore()
-  const mapStore = useMapStore()
-  const markStore = useMarkStore()
-  const popupStore = usePopupStore()
-  const popupLayer = usePopupLayer()
+  const mapLayer = useMapLayer()
   let pendingQuery: TargetQuery | null = null
   let applied = false
   let retry = 0
@@ -122,87 +111,56 @@ export function useUrlTarget() {
   // 加载点位所属物品图层，定位到目标点位并打开弹窗
   function loadMarkerAndFocus(marker: MarkerInfo, focusId: number) {
     const itemInfo: MarkerItem = (marker.itemList || [])[0] ?? { itemId: 0 }
-    const itemId = itemInfo.itemId
-    // iconId 是图标记录 id，不是图片编号，必须和正常点选链路一样经
-    // icon_list 映射成真实 url，否则会取到别的物品图标。
-    const iconUrl = mapStore.iconUrlOf(itemInfo.iconId)
-
-    queryItemLayerInfoList({
-      typeIdList: [],
-      areaIdList: [],
-      itemIdList: [itemId],
-      getBeta: 0,
-    })
-      .then((res) => {
-        const data = res?.data?.data || []
-        const layerGroup = layerGroupRegister(true, data, iconUrl)
-
-        layerGroup.eachLayer((layer) => {
-          const marker = layer as unknown as ClusterMarker
-          const popupDom = popupLayer.popupWindowDom
-          if (popupDom) {
-            marker.bindPopup(popupDom, {
-              offset: L.point(0, -35),
-            })
-          }
-          marker.on({
-            popupopen: (e) => {
-              popupStore.openPopup(e as PopupLayerEvent)
-            },
-          })
-          const markerId = marker.options.data?.id
-          if (markerId != null && markStore.isMarked(markerId)) {
-            layerMark(marker as unknown as Parameters<typeof layerMark>[0])
-          }
-        })
-
-        map.value?.addLayer(layerGroup)
-        if (itemId != null) {
-          mapLayerMap.value.set(itemId, layerGroup)
-        }
-        mapViewStore.endTask()
-
-        const matched: ClusterMarker[] = []
-        layerGroup.eachLayer((layer) => {
-          const marker = layer as unknown as ClusterMarker
-          if (String(marker.options.data?.id) === String(focusId)) {
-            matched.push(marker)
-          }
-        })
-        const target = matched[0]
-        if (target) {
-          const pos = String(target.options.data?.position || '')
-            .split(',')
-            .map(Number)
-          const latLng: [number, number] = [pos[0] ?? 0, pos[1] ?? 0]
-
-          // 聚合状态下 marker 未真正挂到地图上，openPopup 不触发 popupopen，
-          // 详情面板就一直隐藏。这里不依赖 zoomToShowLayer 的回调——在本项目
-          // 改造过的 markercluster 上它不会触发——而是等 flyTo 静止后展开聚合簇。
-          function reveal() {
-            if (!map.value || target._popup?.isOpen()) {
-              return
-            }
-            revealClusterMarker(target)
-            target.openPopup()
-          }
-
-          if (pos.length === 2 && pos.every(Number.isFinite)) {
-            const targetZoom = Math.max(map.value?.getZoom() ?? 0, 1)
-            map.value?.flyTo(latLng, targetZoom)
-            cancelReveal = revealMarkerWhenSettled(
-              () => (map.value as LeafletMap | null) ?? undefined,
-              target,
-              latLng,
-              targetZoom,
-            )
-          }
-          else {
-            reveal()
-          }
+    const item: ItemRecord = {
+      id: itemInfo.itemId,
+      name: '',
+      iconId: itemInfo.iconId,
+    }
+    void mapLayer.loadItemLayerGroup(item).then((layerGroup) => {
+      mapViewStore.endTask()
+      if (!layerGroup) {
+        return
+      }
+      const matched: ClusterMarker[] = []
+      layerGroup.eachLayer((layer) => {
+        const marker = layer as unknown as ClusterMarker
+        if (String(marker.options.data?.id) === String(focusId)) {
+          matched.push(marker)
         }
       })
-      .catch(() => mapViewStore.endTask())
+      const target = matched[0]
+      if (target) {
+        const pos = String(target.options.data?.position || '')
+          .split(',')
+          .map(Number)
+        const latLng: [number, number] = [pos[0] ?? 0, pos[1] ?? 0]
+
+        // 聚合状态下 marker 未真正挂到地图上，openPopup 不触发 popupopen，
+        // 详情面板就一直隐藏。这里不依赖 zoomToShowLayer 的回调——在本项目
+        // 改造过的 markercluster 上它不会触发——而是等 flyTo 静止后展开聚合簇。
+        function reveal() {
+          if (!map.value || target._popup?.isOpen()) {
+            return
+          }
+          revealClusterMarker(target)
+          target.openPopup()
+        }
+
+        if (pos.length === 2 && pos.every(Number.isFinite)) {
+          const targetZoom = Math.max(map.value?.getZoom() ?? 0, 1)
+          map.value?.flyTo(latLng, targetZoom)
+          cancelReveal = revealMarkerWhenSettled(
+            () => (map.value as LeafletMap | null) ?? undefined,
+            target,
+            latLng,
+            targetZoom,
+          )
+        }
+        else {
+          reveal()
+        }
+      }
+    }).catch(() => mapViewStore.endTask())
   }
 
   /**

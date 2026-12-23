@@ -1,4 +1,4 @@
-import type { ChangeItem } from 'src/types'
+import type { ChangeItem, ItemRecord } from 'src/types'
 import type { TypedMarker } from 'src/utils/mapLayer'
 import * as L from 'leaflet'
 import { queryItemLayerInfoList } from 'src/service/baseRequest'
@@ -52,75 +52,90 @@ function createMapLayer() {
     return active && requestSeqByKey.get(key) === seq
   }
 
-  // 切换点位的显隐
-  function switchLayerGroup(value: ChangeItem) {
-    const typeIds = value.item.typeIdList ?? []
-    // 添加点位组
-    if (value.type == 1) {
-      // 如果没有点位缓存，则请求点位信息
-      if (!mapLayerMap.value.has(value.item.id)) {
-        const requestKey = `item:${value.item.id}`
-        const seq = beginRequest(requestKey)
-        queryItemLayerInfoList({
-          typeIdList: [],
-          areaIdList: [],
-          itemIdList: [value.item.id],
-          getBeta: 0,
-        }).then((res) => {
-          if (!endRequest(requestKey, seq, true)) {
-            return
-          }
-          const iconUrl = mapStore.iconUrlOf(value.item.iconId)
-          let layerGroup: L.LayerGroup
-          if (typeIds.includes(10) || typeIds.includes(11)) {
-            if (!chestGroup) {
-              endRequest(requestKey, seq, false)
-              return
-            }
-            layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
-          }
-          else {
-            layerGroup = layerGroupRegister(true, res.data.data, iconUrl)
-          }
-          // 为每个点位绑定点击时弹出弹窗函数
-          layerGroup.eachLayer((layer) => {
-            const marker = layer as TypedMarker
-            marker.bindPopup(popupLayer.popupWindowDom as HTMLElement, {
-              offset: L.point(0, -35),
-            })
-            marker.on({
-              popupopen: (e) => {
-                popupStore.openPopup(e)
-              },
-            })
-            // 检测点位是否已被标记，若标记则为该点位着色
-            const layerId = marker.options.data?.id
-            if (layerId != null && markStore.isMarked(layerId)) {
-              layerMark(marker)
-            }
-          })
-          map.value?.addLayer(layerGroup)
-          mapLayerMap.value.set(value.item.id, layerGroup as L.LayerGroup)
-        }).catch(() => {
+  // 按当前标记态复位并着色点位组的每个点位
+  function applyMarkedStyle(layerGroup: L.LayerGroup) {
+    layerGroup.eachLayer((layer) => {
+      const marker = layer as TypedMarker
+      layerMark(marker, 'on')
+      const layerId = marker.options.data?.id
+      if (layerId != null && markStore.isMarked(layerId)) {
+        layerMark(marker)
+      }
+    })
+  }
+
+  // 激活点位组：按标记态着色并挂到地图
+  function activateLayerGroup(layerGroup: L.LayerGroup) {
+    applyMarkedStyle(layerGroup)
+    map.value?.addLayer(layerGroup as unknown as L.Layer)
+  }
+
+  // 为点位组的每个点位绑定弹窗并按标记态着色
+  function bindPopupAndMarks(layerGroup: L.LayerGroup) {
+    layerGroup.eachLayer((layer) => {
+      const marker = layer as TypedMarker
+      marker.bindPopup(popupLayer.popupWindowDom as HTMLElement, {
+        offset: L.point(0, -35),
+      })
+      marker.on({
+        popupopen: (e) => {
+          popupStore.openPopup(e)
+        },
+      })
+    })
+    applyMarkedStyle(layerGroup)
+  }
+
+  // 物品点位组的唯一加载出口：命中缓存直接激活，否则请求并注册
+  async function loadItemLayerGroup(item: ItemRecord): Promise<L.LayerGroup | undefined> {
+    const cached = mapLayerMap.value.get(item.id)
+    if (cached) {
+      activateLayerGroup(cached as L.LayerGroup)
+      return cached as L.LayerGroup
+    }
+    const typeIds = item.typeIdList ?? []
+    const isChest = typeIds.includes(10) || typeIds.includes(11)
+    const requestKey = `item:${item.id}`
+    const seq = beginRequest(requestKey)
+    try {
+      const res = await queryItemLayerInfoList({
+        typeIdList: [],
+        areaIdList: [],
+        itemIdList: [item.id],
+        getBeta: 0,
+      })
+      if (!endRequest(requestKey, seq, true)) {
+        return undefined
+      }
+      const iconUrl = mapStore.iconUrlOf(item.iconId)
+      let layerGroup: L.LayerGroup
+      if (isChest) {
+        if (!chestGroup) {
           endRequest(requestKey, seq, false)
-        })
-        // 否则使用缓存，直接从点位组 map 对象中调取对应的点位组
+          return undefined
+        }
+        layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
       }
       else {
-        const layerGroup = mapLayerMap.value.get(value.item.id)
-        layerGroup?.eachLayer((layer) => {
-          const marker = layer as TypedMarker
-          layerMark(marker, 'on')
-          const layerId = marker.options.data?.id
-          if (layerId != null && markStore.isMarked(layerId)) {
-            layerMark(marker)
-          }
-        })
-        if (layerGroup) {
-          map.value?.addLayer(layerGroup as unknown as L.Layer)
-        }
+        layerGroup = layerGroupRegister(true, res.data.data, iconUrl)
       }
-      // 移除点位组
+      bindPopupAndMarks(layerGroup)
+      if (!isChest) {
+        map.value?.addLayer(layerGroup)
+      }
+      mapLayerMap.value.set(item.id, layerGroup)
+      return layerGroup
+    }
+    catch {
+      endRequest(requestKey, seq, false)
+      return undefined
+    }
+  }
+
+  // 切换点位的显隐
+  function switchLayerGroup(value: ChangeItem) {
+    if (value.type == 1) {
+      void loadItemLayerGroup(value.item)
     }
     else {
       const layerGroup = mapLayerMap.value.get(value.item.id)
@@ -132,23 +147,9 @@ function createMapLayer() {
 
   // 刷新点位的状态
   function refreshLayerGroup() {
-    for (const i of mapLayerMap.value.keys()) {
-      if (
-        mapStore.selectedItemList.find(item => item.id == i)
-        != undefined
-      ) {
-        const layerGroup = mapLayerMap.value.get(i)
-        layerGroup?.eachLayer((layer) => {
-          const marker = layer as TypedMarker
-          layerMark(marker, 'on')
-          const layerId = marker.options.data?.id
-          if (layerId != null && markStore.isMarked(layerId)) {
-            layerMark(marker)
-          }
-        })
-        if (layerGroup) {
-          map.value?.addLayer(layerGroup as unknown as L.Layer)
-        }
+    for (const [itemId, layerGroup] of mapLayerMap.value) {
+      if (mapStore.selectedItemList.some(item => item.id == itemId)) {
+        activateLayerGroup(layerGroup as L.LayerGroup)
       }
     }
   }
@@ -280,6 +281,7 @@ function createMapLayer() {
   }
 
   return {
+    loadItemLayerGroup,
     switchLayerGroup,
     refreshLayerGroup,
     teleportLayerInit,
