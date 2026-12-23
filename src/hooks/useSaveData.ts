@@ -34,8 +34,8 @@ export function useSaveData() {
       case 1:
         if (confirm('你确定要使用本地存档吗')) {
           saveStore.useLocalConflict()
+          void saveStore.submitData()
         }
-        void saveStore.submitData()
         break
       case 2:
         if (confirm('你确定要使用云端存档吗')) {

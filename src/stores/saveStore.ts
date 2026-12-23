@@ -10,7 +10,7 @@ import { saveIdKey, saveTimeKey } from 'src/shared/storageKeys'
 import { useAuthStore } from 'src/stores/authStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { createNotify } from 'src/utils/notify'
-import { getStorage, setStorage } from 'src/utils/storage'
+import { getMarkedTimeLayers, getStorage, setStorage } from 'src/utils/storage'
 import { toTimestampString, toUnixSeconds } from 'src/utils/time'
 import { computed, ref } from 'vue'
 
@@ -31,6 +31,14 @@ function pickSaveRows(gists: SaveGist[]): SaveGist[] {
       gist.updated_at_ts = toUnixSeconds(gist.updated_at) ?? undefined
       return gist
     })
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  const message = (error as { response?: { data?: { message?: string } } })
+    ?.response
+    ?.data
+    ?.message
+  return message || fallback
 }
 
 /** 云端存档列表、当前激活存档与冲突态的领域仓储。 */
@@ -96,7 +104,7 @@ export const useSaveStore = defineStore('save', () => {
           content: JSON.stringify(markStore.getMarkedIdStrings()),
         },
         Time_KYJG: {
-          content: JSON.stringify(markStore.getTimeLayers()),
+          content: JSON.stringify(getMarkedTimeLayers()),
         },
       },
     })
@@ -115,7 +123,7 @@ export const useSaveStore = defineStore('save', () => {
       })
       .catch((error) => {
         loading.value = false
-        createNotify(`保存失败！${error.response.data.message}`, 'negative')
+        createNotify(`保存失败！${errorMessage(error, '请稍后重试')}`, 'negative')
       })
   }
 
@@ -174,7 +182,7 @@ export const useSaveStore = defineStore('save', () => {
       })
       .catch((error) => {
         loading.value = false
-        createNotify(`修改失败！${error.response.data.message}`, 'negative')
+        createNotify(`修改失败！${errorMessage(error, '请稍后重试')}`, 'negative')
       })
   }
 
@@ -237,7 +245,7 @@ export const useSaveStore = defineStore('save', () => {
             content: JSON.stringify(markStore.getMarkedIdStrings()),
           },
           Time_KYJG: {
-            content: JSON.stringify(markStore.getTimeLayers()),
+            content: JSON.stringify(getMarkedTimeLayers()),
           },
         },
       })

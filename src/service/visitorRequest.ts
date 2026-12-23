@@ -1,8 +1,13 @@
 import axios from 'axios'
-import { Cookies } from 'quasar'
 import { apiBase, isToyBuild } from 'src/shared/buildEnv'
 import { tokenExpireKey, userTokenKey } from '../shared/storageKeys'
 import { createNotify } from '../utils/notify'
+import {
+  getCookies,
+  getStorage,
+  setCookies,
+  setStorage,
+} from '../utils/storage'
 
 interface VisitorData {
   access_token?: string
@@ -13,23 +18,21 @@ function setUserData(data: VisitorData = {}) {
   const accessToken = data.access_token || ''
   const expiresIn = Number(data.expires_in) || 0
 
-  Cookies.set(userTokenKey, accessToken, {
-    expires: `${expiresIn}s`,
-  })
+  setCookies(userTokenKey, accessToken, expiresIn)
   // Toy 运行在第三方 iframe 中，浏览器会限制 cookie，token 同时落到 localStorage
   if (isToyBuild) {
-    localStorage.setItem(userTokenKey, accessToken)
+    setStorage(userTokenKey, accessToken)
   }
-  localStorage.setItem(
+  setStorage(
     tokenExpireKey,
     String(Date.now() + expiresIn * 1e3 - 360e3),
   )
 }
 
 function getUserToken() {
-  if (isToyBuild)
-    return localStorage.getItem(userTokenKey)
-  return Cookies.get(userTokenKey)
+  return isToyBuild
+    ? getStorage(userTokenKey)
+    : getCookies(userTokenKey)
 }
 
 // 游客权限认证
@@ -64,7 +67,7 @@ function isVisitorExpired() {
   // Toy 下凭证存在 localStorage，token 丢失时视为失效，触发重新获取
   if (isToyBuild && getUserToken() == null)
     return true
-  const expireTime = Number(localStorage.getItem(tokenExpireKey))
+  const expireTime = Number(getStorage(tokenExpireKey))
   return Date.now() > expireTime
 }
 
