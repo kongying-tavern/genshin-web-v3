@@ -79,21 +79,27 @@ export const useMarkStore = defineStore('mark', () => {
     persistLayerCount()
   }
 
-  /** 按当前标记点位重算物品计数并持久化。 */
+  // 计数重算序号，并发调用只应用最后一次结果
+  let countRefreshSeq = 0
+
+  /** 按当前标记点位全量重算物品计数并持久化。 */
   async function refreshLayerCount() {
+    const seq = ++countRefreshSeq
     const res = await queryItemLayerById({
       markerIdList: markedIds.value,
     })
+    if (seq !== countRefreshSeq) {
+      return
+    }
+    const counts = new Map<number, number>()
     for (const marker of res.data.data) {
       for (const item of marker.itemList) {
         if (item.count == 1) {
-          layerCount.value.set(
-            item.itemId,
-            (layerCount.value.get(item.itemId) || 0) + 1,
-          )
+          counts.set(item.itemId, (counts.get(item.itemId) || 0) + 1)
         }
       }
     }
+    layerCount.value = counts
     persistLayerCount()
   }
 
