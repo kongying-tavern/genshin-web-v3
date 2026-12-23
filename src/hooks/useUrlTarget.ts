@@ -74,10 +74,15 @@ export function useUrlTarget() {
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let cancelReveal: (() => void) | undefined
 
-  onScopeDispose(() => {
+  function clearRetryTimer() {
     if (retryTimer !== undefined) {
       clearTimeout(retryTimer)
+      retryTimer = undefined
     }
+  }
+
+  onScopeDispose(() => {
+    clearRetryTimer()
     cancelReveal?.()
   })
 
@@ -243,21 +248,16 @@ export function useUrlTarget() {
     return resolved
   }
 
-  /**
-   * 应用定位。首次调用传入 query；底图就绪前的重试无需重复传参。
-   * 内部保证只真正执行一次。
-   */
-  function apply(query?: unknown) {
-    if (query !== undefined)
-      pendingQuery = resolveQuery(query)
+  /** 等待底图就绪的链式重试，外部新一次 apply 会重置计数与计时器。 */
+  function retryApply() {
     if (applied || !pendingQuery)
       return
+    clearRetryTimer()
 
-    // 底图尚未就绪，稍后重试
     if (!map.value) {
       retry += 1
       if (retry < maxMapRetry) {
-        retryTimer = setTimeout(apply, mapRetryInterval)
+        retryTimer = setTimeout(retryApply, mapRetryInterval)
       }
       return
     }
@@ -266,6 +266,8 @@ export function useUrlTarget() {
     if (!target)
       return
     applied = true
+    retry = 0
+    clearRetryTimer()
 
     if (target.type === 'id') {
       focusById(target.value)
@@ -273,6 +275,19 @@ export function useUrlTarget() {
     else {
       focusByPosition(target.x, target.y, target.z)
     }
+  }
+
+  /**
+   * 应用定位。首次调用传入 query；底图就绪前的重试无需重复传参。
+   * 内部保证只真正执行一次，且不会累积多条重试链。
+   */
+  function apply(query?: unknown) {
+    if (query !== undefined)
+      pendingQuery = resolveQuery(query)
+    if (applied || !pendingQuery)
+      return
+    retry = 0
+    retryApply()
   }
 
   return { apply }
