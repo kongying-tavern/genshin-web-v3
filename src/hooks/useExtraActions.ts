@@ -1,17 +1,14 @@
-import _ from 'lodash'
-import { openURL, useQuasar } from 'quasar'
-import {
-  communityUrl,
-  downloadClientUrl,
-  feedbackUrl,
-} from 'src/shared/siteUrls'
+import { useQuasar } from 'quasar'
+import { extraActions } from 'src/shared/extraActions'
 import { useAuthStore } from 'src/stores/authStore'
+import { useSaveStore } from 'src/stores/saveStore'
 import { useGiteeAuth } from './useGiteeAuth'
 
 /** 功能菜单、UA 调试与设备形态判断。 */
 export function useExtraActions() {
   const $q = useQuasar()
   const authStore = useAuthStore()
+  const saveStore = useSaveStore()
   const { checkLogState } = useGiteeAuth()
   // 设备形态在会话内不变，探测一次即可，无需响应式
   const isDesk = !!$q.platform.is.desktop
@@ -25,71 +22,28 @@ export function useExtraActions() {
   }
 
   function showBottomSheet() {
-    let optionsList = [
+    const saveLabel = !authStore.isLogged
+      ? '登录'
+      : !saveStore.changeMark
+          ? '存档'
+          : '存档(有改动尚未保存)'
+    const optionsList = [
+      ...extraActions.map(action => ({
+        label: action.label,
+        img: action.img,
+        icon: action.icon,
+        id: action.id,
+        desktopOnly: action.desktopOnly,
+        executor: action.execute,
+      })),
       {
-        label: '加入讨论组',
-        img: `${import.meta.env.BASE_URL}imgs/icon_feedback.png`,
-        id: 'discuss',
-        executor: () => {
-          openURL(communityUrl)
-        },
-      },
-      {
-        label: '反馈/建议',
-        img: `${import.meta.env.BASE_URL}imgs/icon_fankui.png`,
-        id: 'feedback',
-        executor: () => {
-          openURL(feedbackUrl)
-        },
-      },
-      {
-        label: '下载客户端',
-        icon: 'laptop',
-        id: 'download-client',
-        desktopOnly: true,
-        executor: () => {
-          openURL(downloadClientUrl)
-        },
-      },
-      {
-        label: () => {
-          if (!authStore.isLogged) {
-            return '登录'
-          }
-          else if (!authStore.changeMark) {
-            return '存档'
-          }
-          else {
-            return '存档(有改动尚未保存)'
-          }
-        },
-        icon: () =>
-          authStore.isLogged ? 'mdi-content-save' : 'mdi-account-outline',
+        label: saveLabel,
+        icon: authStore.isLogged ? 'mdi-content-save' : 'mdi-account-outline',
         id: 'save',
-        executor: () => {
-          checkLogState()
-        },
+        desktopOnly: false,
+        executor: () => checkLogState(),
       },
-    ]
-
-    optionsList = optionsList
-      .map((v) => {
-        v.label = _.isFunction(v.label)
-          ? v.label()
-          : v.label
-        v.icon = _.isFunction(v.icon)
-          ? v.icon()
-          : v.icon
-        v.img = _.isFunction(v.img)
-          ? v.img()
-          : v.img
-
-        if (v.desktopOnly && !isDesk) {
-          return null
-        }
-        return v
-      })
-      .filter((v): v is NonNullable<typeof v> => v != null)
+    ].filter(v => !(v.desktopOnly && !isDesk))
 
     $q
       .bottomSheet({
@@ -100,8 +54,7 @@ export function useExtraActions() {
         actions: optionsList as unknown as NonNullable<Parameters<typeof $q.bottomSheet>[0]>['actions'],
       })
       .onOk((action) => {
-        action = action || {}
-        if (_.isFunction(action.executor)) {
+        if (typeof action?.executor === 'function') {
           action.executor()
         }
       })

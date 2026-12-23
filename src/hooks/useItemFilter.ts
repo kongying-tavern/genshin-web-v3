@@ -16,8 +16,6 @@ export function useItemFilter() {
   const mapLayer = useMapLayer()
   const { showNotice } = useClientNotice()
 
-  const selectorType = ref(false)
-  const chestType = ref(10)
   const itemLoading = ref(false)
   let loadSeq = 0
 
@@ -136,8 +134,6 @@ export function useItemFilter() {
   }, { immediate: true })
 
   return {
-    selectorType,
-    chestType,
     itemLoading,
     getItemFold,
     switchItemFold,

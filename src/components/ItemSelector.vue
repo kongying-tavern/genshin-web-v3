@@ -5,12 +5,16 @@ import { useMapStore } from 'src/stores/mapStore'
 import { useItemFilter } from '../hooks/useItemFilter'
 
 const mapStore = useMapStore()
-const { selectedItemList, typeList, itemList } = storeToRefs(mapStore)
-const baseUrl = import.meta.env.BASE_URL
-
 const {
   selectorType,
   chestType,
+  selectedItemList,
+  typeList,
+  itemList,
+} = storeToRefs(mapStore)
+const baseUrl = import.meta.env.BASE_URL
+
+const {
   itemLoading,
   getItemFold,
   switchItemFold,

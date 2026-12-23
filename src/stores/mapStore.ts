@@ -12,6 +12,8 @@ import { computed, ref } from 'vue'
 export type MapTypeItem = ItemRecord & { fold: boolean }
 
 export const useMapStore = defineStore('map', () => {
+  const selectorType = ref(false)
+  const chestType = ref(10)
   const selectedItemList = ref<ItemRecord[]>([])
   const teleportList = ref<ItemRecord[]>([])
   const iconList = ref<IconRecord[]>([])
@@ -109,6 +111,8 @@ export const useMapStore = defineStore('map', () => {
   }
 
   return {
+    selectorType,
+    chestType,
     selectedItemList,
     teleportList,
     iconList,

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { openURL } from 'quasar'
-import { communityUrl, downloadClientUrl, feedbackUrl } from 'src/shared/siteUrls'
+import { extraActions } from 'src/shared/extraActions'
 import { useAuthStore } from 'src/stores/authStore'
+import { useSaveStore } from 'src/stores/saveStore'
 import { useExtraActions } from '../hooks/useExtraActions'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 
 const authStore = useAuthStore()
+const saveStore = useSaveStore()
 const { checkLogState } = useGiteeAuth()
 const { showUa } = useExtraActions()
 </script>
@@ -15,29 +16,21 @@ const { showUa } = useExtraActions()
     <!-- 横向布局 -->
     <div class="extra_btn row">
       <div
-        class="btn feedback"
-        @click="openURL(communityUrl)"
-      >
-        <q-tooltip> 加入讨论组 </q-tooltip>
-      </div>
-      <div
-        class="btn discuss"
-        @click="openURL(feedbackUrl)"
-      >
-        <q-tooltip> 反馈/建议 </q-tooltip>
-      </div>
-      <div
-        class="btn desktop-only"
-        @click="openURL(downloadClientUrl)"
+        v-for="action in extraActions"
+        :key="action.id"
+        class="btn"
+        :class="action.buttonClass"
+        @click="action.execute"
       >
         <q-avatar
+          v-if="action.icon"
           square
           size="64rem"
           font-size="64rem"
           text-color="white"
-          icon="laptop"
+          :icon="action.icon"
         />
-        <q-tooltip> 下载客户端 </q-tooltip>
+        <q-tooltip>{{ action.label }}</q-tooltip>
       </div>
       <div class="btn" @click.alt.ctrl="showUa" @click.exact="checkLogState">
         <q-avatar
@@ -47,12 +40,12 @@ const { showUa } = useExtraActions()
           text-color="white"
           :icon="authStore.isLogged ? 'mdi-content-save' : 'mdi-account-outline'"
         >
-          <q-badge v-if="authStore.changeMark" color="red" rounded floating />
+          <q-badge v-if="saveStore.changeMark" color="red" rounded floating />
         </q-avatar>
         <q-tooltip v-if="!authStore.isLogged">
           登录
         </q-tooltip>
-        <q-tooltip v-else-if="!authStore.changeMark">
+        <q-tooltip v-else-if="!saveStore.changeMark">
           存档
         </q-tooltip>
         <q-tooltip v-else>
