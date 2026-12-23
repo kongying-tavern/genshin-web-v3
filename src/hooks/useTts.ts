@@ -1,3 +1,4 @@
+import { tryOnScopeDispose } from '@vueuse/core'
 import { ref } from 'vue'
 
 // 语音能力在加载时探测一次即可，运行时不变
@@ -37,6 +38,12 @@ export function useTts() {
       window?.speechSynthesis.speak(player)
     }
   }
+
+  tryOnScopeDispose(() => {
+    if (isPlaying.value) {
+      window?.speechSynthesis.cancel()
+    }
+  })
 
   return {
     isSupported,

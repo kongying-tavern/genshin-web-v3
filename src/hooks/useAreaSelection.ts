@@ -13,8 +13,8 @@ export function useAreaSelection() {
   const childAreaHide = computed(() => !childAreaShow.value)
 
   // 地区数据就绪后展开选择器，加载本身由 areaStore.loadAreas 幂等负责
-  watch(() => areaStore.areaList.length, (len) => {
-    if (len > 0) {
+  watch(() => areaStore.areasReady, (ready) => {
+    if (ready) {
       areaSelectorShow.value = true
     }
   }, { immediate: true })

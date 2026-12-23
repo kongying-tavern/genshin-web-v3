@@ -12,8 +12,8 @@ const baseUrl = import.meta.env.BASE_URL
 const childSelectorShow = ref(false)
 
 // 地区数据就绪后展开子地区列表
-watch(() => areaStore.areaList.length, (len) => {
-  if (len > 0) {
+watch(() => areaStore.areasReady, (ready) => {
+  if (ready) {
     childSelectorShow.value = true
   }
 }, { immediate: true })

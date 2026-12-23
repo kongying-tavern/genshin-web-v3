@@ -13,6 +13,8 @@ export const useAreaStore = defineStore('area', () => {
   const selectedChildArea = ref<Partial<AreaItem>>({})
   const easterEggMode = ref(false)
 
+  const areasReady = computed(() => areaList.value.length > 0)
+
   const areaMapCode = computed(() => _.keyBy(areaList.value, 'code'))
 
   const areaGroup = computed(() =>
@@ -99,6 +101,7 @@ export const useAreaStore = defineStore('area', () => {
     selectedTopArea,
     selectedChildArea,
     easterEggMode,
+    areasReady,
     areaMapCode,
     areaGroup,
     areaListTopFull,
