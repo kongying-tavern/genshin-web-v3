@@ -31,21 +31,23 @@ function createMapLayer() {
   const teleportMap = new Map<string, L.LayerGroup>()
   let chestGroup: L.LayerGroup
 
-  // 异步请求序号与在途计数，保证旧响应不会覆盖新状态
-  let requestSeq = 0
+  // 按请求目标分别维护序号与在途计数：并发勾选多个物品时，
+  // 只丢弃同一目标上的旧响应，不误伤其他物品先发后到的合法响应
+  const requestSeqByKey = new Map<string, number>()
   let pendingRequests = 0
 
-  function beginRequest() {
-    const seq = ++requestSeq
+  function beginRequest(key: string) {
+    const seq = (requestSeqByKey.get(key) ?? 0) + 1
+    requestSeqByKey.set(key, seq)
     pendingRequests += 1
     mapViewStore.loading = true
     return seq
   }
 
-  function endRequest(seq: number, active: boolean) {
+  function endRequest(key: string, seq: number, active: boolean) {
     pendingRequests -= 1
     mapViewStore.loading = pendingRequests > 0
-    return active && seq === requestSeq
+    return active && requestSeqByKey.get(key) === seq
   }
 
   // 切换点位的显隐
@@ -55,14 +57,15 @@ function createMapLayer() {
     if (value.type == 1) {
       // 如果没有点位缓存，则请求点位信息
       if (!mapLayerMap.value.has(value.item.id)) {
-        const seq = beginRequest()
+        const requestKey = `item:${value.item.id}`
+        const seq = beginRequest(requestKey)
         queryItemLayerInfoList({
           typeIdList: [],
           areaIdList: [],
           itemIdList: [value.item.id],
           getBeta: 0,
         }).then((res) => {
-          if (!endRequest(seq, true)) {
+          if (!endRequest(requestKey, seq, true)) {
             return
           }
           const iconUrl = mapStore.iconUrlOf(value.item.iconId)
@@ -93,7 +96,7 @@ function createMapLayer() {
           map.value?.addLayer(layerGroup)
           mapLayerMap.value.set(value.item.id, layerGroup as L.LayerGroup)
         }).catch(() => {
-          endRequest(seq, false)
+          endRequest(requestKey, seq, false)
         })
         // 否则使用缓存，直接从点位组 map 对象中调取对应的点位组
       }
@@ -155,7 +158,8 @@ function createMapLayer() {
       !teleportMap.has(`${areaStore.selectedChildArea.name}`)
     ) {
       // 若无缓存，则从传送点位列表中找到所有传送点位类，由于传送点位有不同的类型（锚点/秘境），需要为不同的点位类型建立不同的对象
-      const seq = beginRequest()
+      const requestKey = 'teleport'
+      const seq = beginRequest(requestKey)
       const itemList: number[] = []
       const iconItemList: Array<{ itemId: number, itemName: string, iconUrl: string }> = []
       for (const i of mapStore.teleportList) {
@@ -174,7 +178,7 @@ function createMapLayer() {
         itemIdList: itemList,
         getBeta: 0,
       }).then((res) => {
-        if (!endRequest(seq, true)) {
+        if (!endRequest(requestKey, seq, true)) {
           return
         }
         for (const i of res.data.data) {
@@ -210,7 +214,7 @@ function createMapLayer() {
         teleportGroup = layerGroup
         map.value?.addLayer(teleportGroup)
       }).catch(() => {
-        endRequest(seq, false)
+        endRequest(requestKey, seq, false)
       })
     }
     else {
