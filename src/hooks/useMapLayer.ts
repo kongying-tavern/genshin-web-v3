@@ -31,6 +31,23 @@ function createMapLayer() {
   const teleportMap = new Map<string, L.LayerGroup>()
   let chestGroup: L.LayerGroup
 
+  // 异步请求序号与在途计数，保证旧响应不会覆盖新状态
+  let requestSeq = 0
+  let pendingRequests = 0
+
+  function beginRequest() {
+    const seq = ++requestSeq
+    pendingRequests += 1
+    mapViewStore.loading = true
+    return seq
+  }
+
+  function endRequest(seq: number, active: boolean) {
+    pendingRequests -= 1
+    mapViewStore.loading = pendingRequests > 0
+    return active && seq === requestSeq
+  }
+
   // 切换点位的显隐
   function switchLayerGroup(value: ChangeItem) {
     const typeIds = value.item.typeIdList ?? []
@@ -38,13 +55,16 @@ function createMapLayer() {
     if (value.type == 1) {
       // 如果没有点位缓存，则请求点位信息
       if (!mapLayerMap.value.has(value.item.id)) {
-        mapViewStore.loading = true
+        const seq = beginRequest()
         queryItemLayerInfoList({
           typeIdList: [],
           areaIdList: [],
           itemIdList: [value.item.id],
           getBeta: 0,
         }).then((res) => {
+          if (!endRequest(seq, true)) {
+            return
+          }
           const iconUrl = mapStore.iconUrlOf(value.item.iconId)
           let layerGroup: L.LayerGroup
           if (typeIds.includes(10) || typeIds.includes(11)) {
@@ -72,7 +92,8 @@ function createMapLayer() {
           })
           map.value?.addLayer(layerGroup)
           mapLayerMap.value.set(value.item.id, layerGroup as L.LayerGroup)
-          mapViewStore.loading = false
+        }).catch(() => {
+          endRequest(seq, false)
         })
         // 否则使用缓存，直接从点位组 map 对象中调取对应的点位组
       }
@@ -134,7 +155,7 @@ function createMapLayer() {
       !teleportMap.has(`${areaStore.selectedChildArea.name}`)
     ) {
       // 若无缓存，则从传送点位列表中找到所有传送点位类，由于传送点位有不同的类型（锚点/秘境），需要为不同的点位类型建立不同的对象
-      mapViewStore.loading = true
+      const seq = beginRequest()
       const itemList: number[] = []
       const iconItemList: Array<{ itemId: number, itemName: string, iconUrl: string }> = []
       for (const i of mapStore.teleportList) {
@@ -153,22 +174,19 @@ function createMapLayer() {
         itemIdList: itemList,
         getBeta: 0,
       }).then((res) => {
+        if (!endRequest(seq, true)) {
+          return
+        }
         for (const i of res.data.data) {
-          let iconUrl = defaultIconUrl
-          let iconName = 'off'
+          const iconUrl = defaultIconUrl
+          const iconName = 'off'
           for (const x of i.itemList) {
             const iconItem = iconItemList.find(item => item.itemId == x.itemId)
             if (iconItem) {
-              iconUrl = iconItemList.find(
-                item => item.itemId == x.itemId,
-              )!.iconUrl
-              iconName = iconItemList.find(
-                item => item.itemId == x.itemId,
-              )!.itemName
-              const marker = layerRegister(i, iconUrl, iconName)
+              const marker = layerRegister(i, iconItem.iconUrl, iconItem.itemName)
               layerGroup.addLayer(marker)
             }
-            else if (!iconItem && i.itemList.length == 1) {
+            else if (i.itemList.length == 1) {
               const marker = layerRegister(i, iconUrl, iconName)
               layerGroup.addLayer(marker)
             }
@@ -191,7 +209,8 @@ function createMapLayer() {
         )
         teleportGroup = layerGroup
         map.value?.addLayer(teleportGroup)
-        mapViewStore.loading = false
+      }).catch(() => {
+        endRequest(seq, false)
       })
     }
     else {

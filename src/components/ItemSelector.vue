@@ -1,18 +1,17 @@
 <!-- 物品选择器 -->
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { useMapStore } from 'src/stores/mapStore'
 import { useItemFilter } from '../hooks/useItemFilter'
 
 const mapStore = useMapStore()
+const { selectedItemList, typeList, itemList } = storeToRefs(mapStore)
 const baseUrl = import.meta.env.BASE_URL
 
 const {
-  selectedItemList,
   selectorType,
-  typeList,
   chestType,
   itemLoading,
-  itemList,
   getItemFold,
   switchItemFold,
   insertSelectedItem,

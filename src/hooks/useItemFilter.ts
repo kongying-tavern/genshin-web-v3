@@ -4,7 +4,7 @@ import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { clearLayers } from 'src/utils/mapRenderer'
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useClientNotice } from './useClientNotice'
 import { useMapLayer } from './useMapLayer'
 
@@ -16,28 +16,34 @@ export function useItemFilter() {
   const mapLayer = useMapLayer()
   const { showNotice } = useClientNotice()
 
-  const selectedItemList = computed(() => mapStore.selectedItemList)
-  const typeList = computed(() => mapStore.typeList)
-  const itemList = computed(() => mapStore.itemList)
   const selectorType = ref(false)
   const chestType = ref(10)
   const itemLoading = ref(false)
+  let loadSeq = 0
+
+  function trackLoad(task: Promise<void>) {
+    const seq = ++loadSeq
+    itemLoading.value = true
+    const finish = () => {
+      if (seq === loadSeq) {
+        itemLoading.value = false
+      }
+    }
+    void task.then(finish, finish)
+  }
 
   onMounted(() => {
-    itemLoading.value = true
-    void mapStore.loadCatalog().then(() => {
-      itemLoading.value = false
-    })
+    trackLoad(mapStore.loadCatalog())
   })
 
   // 读取分类下拉的展开状态
   function getItemFold(item: ItemRecord) {
-    return typeList.value.find(i => i.name == item.name)?.fold
+    return mapStore.typeList.find(i => i.name == item.name)?.fold
   }
 
   // 切换分类下拉的展开状态
   function switchItemFold(item: ItemRecord) {
-    const entry = typeList.value.find(i => i.name == item.name)
+    const entry = mapStore.typeList.find(i => i.name == item.name)
     if (entry) {
       entry.fold = !entry.fold
     }
@@ -70,8 +76,10 @@ export function useItemFilter() {
       item => item.id == value.id,
     )
     if (index == -1) {
-      value.area = areaStore.selectedChildArea.name
-      mapStore.selectedItemList.push(value)
+      mapStore.selectedItemList.push({
+        ...value,
+        area: areaStore.selectedChildArea.name,
+      })
       mapLayer.switchLayerGroup({
         item: value,
         type: 1,
@@ -106,8 +114,8 @@ export function useItemFilter() {
   function checkItemLength(item: ItemRecord) {
     if (item.id != 9) {
       if (
-        itemList.value[item.id] == undefined
-        || itemList.value[item.id].length == 0
+        mapStore.itemList[item.id] == undefined
+        || mapStore.itemList[item.id].length == 0
       ) {
         return false
       }
@@ -124,19 +132,13 @@ export function useItemFilter() {
     if (val.id == null) {
       return
     }
-    itemLoading.value = true
-    void mapStore.loadAreaItems(val.id as number).then(() => {
-      itemLoading.value = false
-    })
+    trackLoad(mapStore.loadAreaItems(val.id as number))
   }, { immediate: true })
 
   return {
-    selectedItemList,
     selectorType,
-    typeList,
     chestType,
     itemLoading,
-    itemList,
     getItemFold,
     switchItemFold,
     insertSelectedItem,

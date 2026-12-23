@@ -11,7 +11,6 @@ import { useMarkStore } from 'src/stores/markStore'
 import { drawMap } from 'src/utils/mapRenderer'
 import { onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { selectedAreaKey } from '../shared/storageKeys'
 import { useMapLayer } from './useMapLayer'
 import { useUrlTarget } from './useUrlTarget'
 
@@ -59,8 +58,16 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
 
   onMounted(() => {
     urlTarget.apply(route.query)
-    void configStore.load().then(() => {
-      drawMap(configStore.tiles, mapDom.value as HTMLElement)
+    void Promise.all([
+      configStore.load(),
+      areaStore.loadAreas(),
+    ]).then(() => {
+      const areaCode = areaStore.selectedChildArea?.code || ''
+      drawMap(configStore.tiles, mapDom.value as HTMLElement, areaCode)
+      // 配置缺失时无法建图，后续地区切换会在配置就绪后重试
+      if (!map.value) {
+        return
+      }
       mapLayer.initChestGroup()
       markStore.initStorage()
       mapLayer.opacitySwitch()
@@ -77,12 +84,8 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
     }
   })
 
-  watch(() => areaStore.selectedArea, (val) => {
-    sessionStorage.setItem(selectedAreaKey, val)
-  })
-
   watch(() => areaStore.selectedChildArea, () => {
-    if (configStore.loaded) {
+    if (configStore.loaded && map.value) {
       updateAreaMap()
     }
   })
