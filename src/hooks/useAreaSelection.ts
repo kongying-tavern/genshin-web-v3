@@ -3,7 +3,7 @@ import { useAreaStore } from 'src/stores/areaStore'
 import { computed, ref, watch } from 'vue'
 import { useClientNotice } from './useClientNotice'
 
-/** 地区与子地区的选择、显隐切换。 */
+/** 横屏地区选择器的面板显隐与悬停展开，地区切换动作由 areaStore 承担。 */
 export function useAreaSelection() {
   const areaStore = useAreaStore()
   const { showNotice } = useClientNotice()
@@ -27,31 +27,15 @@ export function useAreaSelection() {
   }
 
   // 切换主地区的触发事件
-  function changeArea(area: Partial<AreaItem>, autoCloseChild = false) {
-    let resetChild = true
-    if (
-      areaStore.selectedChildArea?.code
-      && areaStore.selectedTopArea.code === area.code
-    ) {
-      resetChild = false
-    }
-    areaStore.selectedTopArea = area
-    areaStore.selectedArea = area.name ?? ''
-    if (resetChild) {
-      areaStore.selectedChildArea = areaStore.areaFirstChild
-    }
+  function changeArea(area: Partial<AreaItem>) {
+    areaStore.changeTopArea(area)
     childAreaShow.value = true
-
-    if (autoCloseChild && !resetChild) {
-      switchAreaShow()
-    }
-
     showNotice()
   }
 
   // 切换子地区的触发事件
   function changeChildArea(area: Partial<AreaItem>) {
-    areaStore.selectedChildArea = area
+    areaStore.changeChildArea(area)
     areaSelectorShow.value = false
     showNotice()
   }

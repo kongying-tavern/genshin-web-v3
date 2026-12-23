@@ -72,6 +72,27 @@ export const useAreaStore = defineStore('area', () => {
     return loadPromise
   }
 
+  /** 切换主地区，返回是否重置了子地区。 */
+  function changeTopArea(area: Partial<AreaItem>): boolean {
+    let resetChild = true
+    if (
+      selectedChildArea.value?.code
+      && selectedTopArea.value.code === area.code
+    ) {
+      resetChild = false
+    }
+    selectedTopArea.value = area
+    selectedArea.value = area.name ?? ''
+    if (resetChild) {
+      selectedChildArea.value = areaFirstChild.value
+    }
+    return resetChild
+  }
+
+  function changeChildArea(area: Partial<AreaItem>) {
+    selectedChildArea.value = area
+  }
+
   return {
     areaList,
     selectedArea,
@@ -87,5 +108,7 @@ export const useAreaStore = defineStore('area', () => {
     areaListChild,
     areaFirstChild,
     loadAreas,
+    changeTopArea,
+    changeChildArea,
   }
 })
