@@ -97,39 +97,39 @@ function createMapLayer() {
     const isChest = typeIds.includes(10) || typeIds.includes(11)
     const requestKey = `item:${item.id}`
     const seq = beginRequest(requestKey)
+    let res: Awaited<ReturnType<typeof queryItemLayerInfoList>>
     try {
-      const res = await queryItemLayerInfoList({
+      res = await queryItemLayerInfoList({
         typeIdList: [],
         areaIdList: [],
         itemIdList: [item.id],
         getBeta: 0,
       })
-      if (!endRequest(requestKey, seq, true)) {
-        return undefined
-      }
-      const iconUrl = mapStore.iconUrlOf(item.iconId)
-      let layerGroup: L.LayerGroup
-      if (isChest) {
-        if (!chestGroup) {
-          endRequest(requestKey, seq, false)
-          return undefined
-        }
-        layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
-      }
-      else {
-        layerGroup = layerGroupRegister(true, res.data.data, iconUrl)
-      }
-      bindPopupAndMarks(layerGroup)
-      if (!isChest) {
-        map.value?.addLayer(layerGroup)
-      }
-      mapLayerMap.value.set(item.id, layerGroup)
-      return layerGroup
     }
     catch {
       endRequest(requestKey, seq, false)
       return undefined
     }
+    if (!endRequest(requestKey, seq, true)) {
+      return undefined
+    }
+    const iconUrl = mapStore.iconUrlOf(item.iconId)
+    let layerGroup: L.LayerGroup
+    if (isChest) {
+      if (!chestGroup) {
+        return undefined
+      }
+      layerGroup = subGroupRegister(chestGroup, res.data.data, iconUrl)
+    }
+    else {
+      layerGroup = layerGroupRegister(true, res.data.data, iconUrl)
+    }
+    bindPopupAndMarks(layerGroup)
+    if (!isChest) {
+      map.value?.addLayer(layerGroup)
+    }
+    mapLayerMap.value.set(item.id, layerGroup)
+    return layerGroup
   }
 
   // 切换点位的显隐
@@ -164,7 +164,8 @@ function createMapLayer() {
       !teleportMap.has(areaKey)
     ) {
       // 若无缓存，则从传送点位列表中找到所有传送点位类，由于传送点位有不同的类型（锚点/秘境），需要为不同的点位类型建立不同的对象
-      const requestKey = 'teleport'
+      // 请求序号按地区隔离，避免切换地区时并发请求互相误杀
+      const requestKey = `teleport:${areaKey}`
       const seq = beginRequest(requestKey)
       const itemList: number[] = []
       const iconItemList: Array<{ itemId: number, itemName: string, iconUrl: string }> = []
@@ -214,9 +215,12 @@ function createMapLayer() {
           })
         })
         teleportMap.set(areaKey, layerGroup)
-        teleportGroup = layerGroup
-        map.value?.addLayer(teleportGroup)
-      }).catch(() => {
+        // 地区已切换或传送点已关闭时只写缓存，不覆盖当前挂载的图层
+        if (teleportAreaKey() === areaKey && mapViewStore.teleportState) {
+          teleportGroup = layerGroup
+          map.value?.addLayer(teleportGroup)
+        }
+      }, () => {
         endRequest(requestKey, seq, false)
       })
     }

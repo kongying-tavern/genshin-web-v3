@@ -104,8 +104,7 @@ export function useUrlTarget() {
           return
         }
         loadMarkerAndFocus(marker, markerId)
-      })
-      .catch(() => mapViewStore.endTask())
+      }, () => mapViewStore.endTask())
   }
 
   // 加载点位所属物品图层，定位到目标点位并打开弹窗
@@ -160,7 +159,7 @@ export function useUrlTarget() {
           reveal()
         }
       }
-    }).catch(() => mapViewStore.endTask())
+    }, () => mapViewStore.endTask())
   }
 
   /**
