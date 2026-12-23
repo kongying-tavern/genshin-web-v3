@@ -22,7 +22,8 @@ export const useMarkStore = defineStore('mark', () => {
   }
 
   function isMarked(id: MarkedLayerId): boolean {
-    return markedIds.value.includes(id)
+    // 与 toggleMark 保持同一比较口径，兼容本地历史存档中的字符串 id
+    return markedIds.value.some(item => item == id)
   }
 
   /** 切换标记并同步本地存储，返回切换后是否处于已标记态。 */
@@ -42,9 +43,13 @@ export const useMarkStore = defineStore('mark', () => {
   /** 读档覆盖本地标记，云端存档的 id 统一归一化为数值。 */
   function applySaveContent(content: string) {
     const parsed = JSON.parse(content) as unknown[]
-    markedIds.value = Array.from(
-      new Set(parsed.map(id => Number.parseInt(String(id), 10))),
-    )
+    if (!Array.isArray(parsed)) {
+      throw new TypeError('存档内容格式不正确')
+    }
+    const normalized = parsed
+      .map(id => Number.parseInt(String(id), 10))
+      .filter(id => Number.isFinite(id))
+    markedIds.value = Array.from(new Set(normalized))
     setMarkedLayers(markedIds.value)
   }
 
@@ -85,9 +90,16 @@ export const useMarkStore = defineStore('mark', () => {
   /** 按当前标记点位全量重算物品计数并持久化。 */
   async function refreshLayerCount() {
     const seq = ++countRefreshSeq
-    const res = await queryItemLayerById({
-      markerIdList: markedIds.value,
-    })
+    let res: Awaited<ReturnType<typeof queryItemLayerById>>
+    try {
+      res = await queryItemLayerById({
+        markerIdList: markedIds.value,
+      })
+    }
+    catch {
+      // 请求层已发出错误信号，避免 fire-and-forget 调用出现未处理拒绝
+      return
+    }
     if (seq !== countRefreshSeq) {
       return
     }
