@@ -9,7 +9,6 @@
 import type { Map as LeafletMap } from 'leaflet'
 import type { PopupLayerEvent } from 'src/types'
 import type { ClusterMarker } from 'src/types/leafletPlugins'
-import type { Ref } from 'vue'
 import * as L from 'leaflet'
 import {
   queryItemLayerById,
@@ -22,6 +21,7 @@ import { usePopupStore } from 'src/stores/popupStore'
 import { layerGroupRegister, layerMark } from 'src/utils/mapLayer'
 import { revealClusterMarker, revealMarkerWhenSettled } from 'src/utils/markerReveal'
 import { onScopeDispose } from 'vue'
+import { useMapLayer } from './useMapLayer'
 
 // 等待底图就绪的重试策略
 const maxMapRetry = 50
@@ -52,11 +52,6 @@ export function parseUrlTarget(query: TargetQuery | null | undefined) {
   return null
 }
 
-interface UrlTargetDeps {
-  /** 加载状态，定位期间由本 hook 驱动 */
-  loading: Ref<boolean>
-}
-
 interface MarkerItem {
   itemId: number
   iconId?: number
@@ -66,7 +61,8 @@ interface MarkerInfo {
 }
 
 /** URL 参数定位：解析 query、加载目标图层、定位并打开弹窗。 */
-export function useUrlTarget(deps: UrlTargetDeps) {
+export function useUrlTarget() {
+  const mapLayer = useMapLayer()
   const mapStore = useMapStore()
   const markStore = useMarkStore()
   const popupStore = usePopupStore()
@@ -84,7 +80,7 @@ export function useUrlTarget(deps: UrlTargetDeps) {
   })
 
   const setLoading = (value: boolean) => {
-    deps.loading.value = value
+    mapLayer.loading.value = value
   }
 
   // 按坐标定位

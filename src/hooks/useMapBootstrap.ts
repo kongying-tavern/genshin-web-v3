@@ -25,9 +25,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
   let visitorTokenTimer: ReturnType<typeof setInterval> | undefined
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
-  const urlTarget = useUrlTarget({
-    loading: mapLayer.loading,
-  })
+  const urlTarget = useUrlTarget()
 
   // 按当前地区刷新底图与插件配置，调用前须保证配置已就绪
   function updateAreaMap() {
