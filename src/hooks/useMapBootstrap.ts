@@ -7,7 +7,7 @@ import { useConfigStore } from 'src/stores/configStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { drawMap } from 'src/utils/mapRenderer'
-import { onMounted, watch } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { selectedAreaKey } from '../shared/storageKeys'
 import { useMapLayer } from './useMapLayer'
@@ -21,6 +21,7 @@ export function useMapBootstrap() {
   const areaStore = useAreaStore()
   const configStore = useConfigStore()
   const markStore = useMarkStore()
+  let visitorTokenTimer: ReturnType<typeof setInterval> | undefined
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
   const urlTarget = useUrlTarget({
@@ -62,7 +63,13 @@ export function useMapBootstrap() {
       updateAreaMap()
     })
 
-    setInterval(ensureVisitorToken, 300e3)
+    visitorTokenTimer = setInterval(ensureVisitorToken, 300e3)
+  })
+
+  onUnmounted(() => {
+    if (visitorTokenTimer !== undefined) {
+      clearInterval(visitorTokenTimer)
+    }
   })
 
   watch(() => areaStore.selectedArea, (val) => {

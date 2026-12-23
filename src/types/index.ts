@@ -134,7 +134,7 @@ export interface PluginConfig {
 /** 点位弹窗展示的业务数据。 */
 export interface PopupLayerData {
   markerTitle: string
-  id: number
+  id: number | string
   content: string
   picture: string
   videoPath: string
