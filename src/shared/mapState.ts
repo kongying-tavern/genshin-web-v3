@@ -1,15 +1,9 @@
-import type { LayerGroup, Map as LeafletMap, TileLayer } from 'leaflet'
+import type { LayerGroup, Map as LeafletMap } from 'leaflet'
 import type { MapOptions } from 'src/types'
 import { ref } from 'vue'
 
-/** 地图实例 */
+/** 地图实例与运行时共享状态，供纯地图工具与编排 hook 共同读写。 */
 export const map = ref<LeafletMap | null>(null)
-
-/** 地图容器 DOM */
-export const mapDom = ref<HTMLElement | null>(null)
-
-/** 瓦片图层实例 */
-export const mapTiles = ref<TileLayer | null>(null)
 
 /** 当前地图配置 */
 export const mapOptions = ref<MapOptions>({})

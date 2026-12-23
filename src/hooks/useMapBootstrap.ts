@@ -1,5 +1,6 @@
 import type { Map as LeafletMap } from 'leaflet'
 import type { PluginConfig } from 'src/types'
+import type { ShallowRef } from 'vue'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
 import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
@@ -14,7 +15,7 @@ import { useMapLayer } from './useMapLayer'
 import { useUrlTarget } from './useUrlTarget'
 
 /** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
-export function useMapBootstrap() {
+export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>) {
   const route = useRoute()
   const mapLayer = useMapLayer()
   const mapStore = useMapStore()
@@ -35,7 +36,11 @@ export function useMapBootstrap() {
     const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
     mapLayer.undergroundShow.value = pluginExtra.includes('underground')
 
-    const { redrawMap } = drawMap(configStore.tiles, areaCode)
+    const { redrawMap } = drawMap(
+      configStore.tiles,
+      mapDom.value as HTMLElement,
+      areaCode,
+    )
     if (redrawMap) {
       // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
       mapStore.selectedItemList = []
@@ -55,7 +60,7 @@ export function useMapBootstrap() {
   onMounted(() => {
     urlTarget.apply(route.query)
     void configStore.load().then(() => {
-      drawMap(configStore.tiles)
+      drawMap(configStore.tiles, mapDom.value as HTMLElement)
       mapLayer.initChestGroup()
       markStore.initStorage()
       mapLayer.opacitySwitch()

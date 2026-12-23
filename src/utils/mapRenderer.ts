@@ -5,12 +5,15 @@ import {
   mapBounds,
   mapLayerMap,
   mapOptions,
-  mapTiles,
 } from 'src/shared/mapState'
 import { createMap, createMapTiles } from './mapFactory'
 
 /** 按地区绘制/重绘地图，返回是否需要重建图层。 */
-export function drawMap(tilesConfigMap: Record<string, TilesConfig>, areaCode = '提瓦特-base0') {
+export function drawMap(
+  tilesConfigMap: Record<string, TilesConfig>,
+  container: HTMLElement,
+  areaCode = '提瓦特-base0',
+) {
   const mapConfig = createMapTiles(tilesConfigMap, areaCode)
   // 配置尚未加载完成时 createMapTiles 返回 undefined，此时不能继续解引用，
   // 否则会抛 "Cannot read properties of undefined (reading 'tiles')" 中断初始化。
@@ -44,8 +47,11 @@ export function drawMap(tilesConfigMap: Record<string, TilesConfig>, areaCode = 
     // 不同底图，需要重绘地图
     clearLayers()
     removeMap()
-    const { map: mapInstance, tiles: tilesInstance } = createMap(mapSettings as unknown as LeafletMapOptions, tiles)
-    mapTiles.value = tilesInstance
+    const { map: mapInstance } = createMap(
+      container,
+      mapSettings as unknown as LeafletMapOptions,
+      tiles,
+    )
     map.value = mapInstance
     mapBounds.value = mapMaxBounds
     redrawMap = true

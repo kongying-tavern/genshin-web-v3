@@ -2,7 +2,6 @@
 <script setup lang="ts">
 import { useQuasar } from 'quasar'
 import { isOfficialClient } from 'src/shared/buildEnv'
-import { mapDom } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useAuthStore } from 'src/stores/authStore'
 import { usePopupStore } from 'src/stores/popupStore'
@@ -22,6 +21,7 @@ const $q = useQuasar()
 const areaStore = useAreaStore()
 const authStore = useAuthStore()
 const popupStore = usePopupStore()
+const mapDom = useTemplateRef<HTMLElement>('mapDom')
 const popupWindowRef = useTemplateRef<HTMLElement>('popupWindowDom')
 const isLandscape = computed(() => $q.screen.width > 850)
 
@@ -29,7 +29,7 @@ const isLandscape = computed(() => $q.screen.width > 850)
 areaStore.loadAreas()
 useEasterEgg()
 useGiteeAuth()
-useMapBootstrap()
+useMapBootstrap(mapDom)
 
 // 弹窗 DOM 由页面持有，同步给 popupStore 供 Leaflet 绑定与各 hook 复用
 watch(popupWindowRef, (el) => {

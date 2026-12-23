@@ -6,7 +6,6 @@ import type { PluginConfig, TilesConfig } from 'src/types'
 import * as L from 'leaflet'
 import _ from 'lodash'
 import { tileUrlPrefix } from 'src/shared/mapEndpoints'
-import { mapDom } from 'src/shared/mapState'
 import {
   beianUrl,
   changelogUrl,
@@ -184,8 +183,8 @@ function createMapTiles(tilesConfigMap: Record<string, TilesConfig>, areaConfigC
   }
 }
 
-function createMap(settings: L.MapOptions = {}, tiles: L.TileLayer) {
-  const map = L.map(mapDom.value as HTMLElement, settings).addLayer(tiles)
+function createMap(container: HTMLElement, settings: L.MapOptions = {}, tiles: L.TileLayer) {
+  const map = L.map(container, settings).addLayer(tiles)
 
   L.control
     .attribution({
