@@ -14,6 +14,7 @@ import {
   layerRegister,
   subGroupRegister,
 } from 'src/utils/mapLayer'
+import { setMapOpacity, setUndergroundOpacity } from 'src/utils/mapPane'
 import { ref } from 'vue'
 
 function createMapLayer() {
@@ -223,38 +224,13 @@ function createMapLayer() {
   // 切换点位的显隐状态
   function opacitySwitch() {
     opacityState.value = !opacityState.value
-    document.documentElement.style.setProperty(
-      '--opacity',
-      String(opacityState.value ? 1 : 0.3),
-    )
-    const layers = document.getElementsByClassName('leaflet-shadow-pane')
-    const imgs = document.getElementsByClassName('leaflet-marker-pane')
-    if (!opacityState.value) {
-      layers[0].className = `${layers[0].className} opacity_on`
-      imgs[0].className = `${imgs[0].className} opacity_on`
-    }
-    else {
-      layers[0].className = layers[0].className.replace(/opacity_on/g, '')
-      imgs[0].className = imgs[0].className.replace(/opacity_on/g, '')
-    }
+    setMapOpacity(opacityState.value)
   }
 
   // 切换分层点位的显隐状态
   function undergroundOpacitySwitch() {
     undergroundOpacity.value = !undergroundOpacity.value
-    const layers = document.getElementsByClassName('leaflet-shadow-pane')
-    const imgs = document.getElementsByClassName('leaflet-marker-pane')
-    if (undergroundOpacity.value) {
-      layers[0].className = `${layers[0].className} underground_on`
-      imgs[0].className = `${imgs[0].className} underground_on`
-    }
-    else {
-      layers[0].className = layers[0].className.replace(
-        /underground_on/g,
-        '',
-      )
-      imgs[0].className = imgs[0].className.replace(/underground_on/g, '')
-    }
+    setUndergroundOpacity(undergroundOpacity.value)
   }
 
   // 创建点位聚合组
