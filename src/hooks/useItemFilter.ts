@@ -1,11 +1,5 @@
 import type { ItemRecord } from 'src/types'
-import axios from 'axios'
 import _ from 'lodash'
-import {
-  queryIconList,
-  queryItemList,
-  queryType,
-} from 'src/service/baseRequest'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { useMarkStore } from 'src/stores/markStore'
@@ -18,46 +12,22 @@ import { useMapLayer } from './useMapLayer'
 export function useItemFilter() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
-  const mapLayer = useMapLayer()
   const markStore = useMarkStore()
+  const mapLayer = useMapLayer()
   const { showNotice } = useClientNotice()
 
   const selectedItemList = computed(() => mapStore.selectedItemList)
+  const typeList = computed(() => mapStore.typeList)
+  const itemList = computed(() => mapStore.itemList)
   const selectorType = ref(false)
-  const typeList = ref<Array<ItemRecord & { fold: boolean }>>([])
   const chestType = ref(10)
   const itemLoading = ref(false)
-  const itemList = ref<Record<string | number, ItemRecord[]>>({})
-
-  let typeListReady: Promise<unknown> | undefined
 
   onMounted(() => {
     itemLoading.value = true
-    typeListReady = axios
-      .all([
-        // 查询所有物品图标
-        queryIconList({
-          iconIdList: [],
-          typeIdList: [],
-          current: 0,
-          size: 9999,
-        }),
-        // 查询所有分类
-        queryType(1, {
-          current: 1,
-          typeIdList: [],
-          size: 9999,
-        }),
-      ])
-      .then(
-        axios.spread((res1, res2) => {
-          mapStore.iconList = res1.data.data.record
-          typeList.value = (res2.data.data.record as ItemRecord[])
-            .filter(i => i.specialFlag != 1)
-            .map(i => ({ ...i, fold: false }))
-          itemLoading.value = false
-        }),
-      )
+    void mapStore.loadCatalog().then(() => {
+      itemLoading.value = false
+    })
   })
 
   // 读取分类下拉的展开状态
@@ -71,41 +41,6 @@ export function useItemFilter() {
     if (entry) {
       entry.fold = !entry.fold
     }
-  }
-
-  // 查询类型下属的物品列表
-  async function getItemList(areaId: number) {
-    itemLoading.value = true
-    await queryItemList({
-      typeIdList: [],
-      areaIdList: [areaId],
-      current: 0,
-      size: 9999,
-      sort: ['sortIndex-'],
-    }).then((res) => {
-      const teleportList: ItemRecord[] = []
-      itemLoading.value = false
-      for (const i of typeList.value) {
-        if (i.id != 9) {
-          itemList.value[i.id] = []
-        }
-        else {
-          itemList.value[10] = []
-          itemList.value[11] = []
-        }
-      }
-      for (const i of res.data.data.record) {
-        for (const j of i.typeIdList) {
-          if (i.specialFlag != 1) {
-            itemList.value[j]?.push(i)
-          }
-        }
-        if (i.specialFlag == 1) {
-          teleportList.push(i)
-        }
-      }
-      mapStore.teleportList = teleportList
-    })
   }
 
   // 添加物品选项
@@ -189,15 +124,11 @@ export function useItemFilter() {
     if (val.id == null) {
       return
     }
-    // 首次启动时地区可能早于分类列表就绪，getItemList 依赖 typeList
-    // 初始化 itemList，故等分类列表加载完成后再按地区查询物品
-    if (typeListReady) {
-      typeListReady.then(() => getItemList(val.id as number))
-    }
-    else {
-      getItemList(val.id)
-    }
-  })
+    itemLoading.value = true
+    void mapStore.loadAreaItems(val.id as number).then(() => {
+      itemLoading.value = false
+    })
+  }, { immediate: true })
 
   return {
     selectedItemList,

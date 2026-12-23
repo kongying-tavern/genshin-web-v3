@@ -27,14 +27,39 @@ export function useMapBootstrap() {
     loading: mapLayer.loading,
   })
 
+  // 按当前地区刷新底图与插件配置，调用前须保证配置已就绪
+  function updateAreaMap() {
+    const areaCode = areaStore.selectedChildArea?.code || ''
+    const pluginConfig = configStore.plugins[areaCode]
+    const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
+    mapLayer.undergroundShow.value = pluginExtra.includes('underground')
+
+    const { redrawMap } = drawMap(configStore.tiles, areaCode)
+    if (redrawMap) {
+      // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
+      mapStore.selectedItemList = []
+    }
+    const chestGroup = mapLayer.getChestGroup()
+    if (redrawMap && chestGroup && map.value) {
+      chestGroup.addTo(map.value as LeafletMap)
+    }
+
+    if (mapLayer.undergroundOpacity.value) {
+      mapLayer.undergroundOpacitySwitch()
+    }
+    // 底图就绪后处理 URL 定位参数（内部保证只执行一次）
+    urlTarget.apply()
+  }
+
   onMounted(() => {
     urlTarget.apply(route.query)
-    configStore.load().then(() => {
+    void configStore.load().then(() => {
       drawMap(configStore.tiles)
       mapLayer.initChestGroup()
       markStore.initStorage()
       mapLayer.opacitySwitch()
-      markStore.refreshLayerCount()
+      void markStore.refreshLayerCount()
+      updateAreaMap()
     })
 
     setInterval(ensureVisitorToken, 300e3)
@@ -44,32 +69,10 @@ export function useMapBootstrap() {
     sessionStorage.setItem(selectedAreaKey, val)
   })
 
-  watch(() => areaStore.selectedChildArea, (val, oldval) => {
-    // 首次启动时 queryArea 可能早于配置接口返回，此时 tiles 配置
-    // 仍为空，直接 drawMap 会抛错。等配置就绪后再建图，并取最新地区。
-    configStore.load().then(() => {
-      const area = areaStore.selectedChildArea || val
-      const areaCode = area?.code || ''
-      const pluginConfig = configStore.plugins[areaCode]
-      const pluginExtra = (pluginConfig as PluginConfig | undefined)?.extra || []
-      mapLayer.undergroundShow.value = pluginExtra.includes('underground')
-
-      const { redrawMap } = drawMap(configStore.tiles, areaCode)
-      if (redrawMap) {
-        // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
-        mapStore.selectedItemList = []
-      }
-      const chestGroup = mapLayer.getChestGroup()
-      if (redrawMap && chestGroup && map.value) {
-        chestGroup.addTo(map.value as LeafletMap)
-      }
-
-      if (mapLayer.undergroundOpacity.value) {
-        mapLayer.undergroundOpacitySwitch()
-      }
-      // 底图就绪后处理 URL 定位参数（内部保证只执行一次）
-      urlTarget.apply()
-    })
+  watch(() => areaStore.selectedChildArea, () => {
+    if (configStore.loaded) {
+      updateAreaMap()
+    }
   })
 
   watch(() => mapStore.teleportList, () => {
