@@ -15,12 +15,17 @@ export const useConfigStore = defineStore('config', () => {
 
   function load() {
     if (!loadPromise) {
-      loadPromise = fetchConfig().then((config: WebAppConfig) => {
-        webMap.value = config?.webMap || {}
-        tiles.value = config?.tiles || {}
-        plugins.value = config?.plugins || {}
-        loaded.value = true
-      })
+      loadPromise = fetchConfig()
+        .then((config: WebAppConfig) => {
+          webMap.value = config?.webMap || {}
+          tiles.value = config?.tiles || {}
+          plugins.value = config?.plugins || {}
+          loaded.value = true
+        })
+        .catch((error) => {
+          loadPromise = null
+          throw error
+        })
     }
     return loadPromise
   }

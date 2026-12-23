@@ -64,6 +64,10 @@ export const useMapStore = defineStore('map', () => {
               .map(i => ({ ...i, fold: false }))
           }),
         )
+        .catch((error) => {
+          catalogPromise = null
+          throw error
+        })
     }
     return catalogPromise
   }
@@ -75,8 +79,7 @@ export const useMapStore = defineStore('map', () => {
     if (areaItemsPromise && loadedAreaId === areaId) {
       return areaItemsPromise
     }
-    loadedAreaId = areaId
-    areaItemsPromise = loadCatalog().then(() =>
+    const request = loadCatalog().then(() =>
       queryItemList({
         typeIdList: [],
         areaIdList: [areaId],
@@ -107,7 +110,17 @@ export const useMapStore = defineStore('map', () => {
         teleportList.value = teleports
       }),
     )
-    return areaItemsPromise
+    const wrapped = request.catch((error) => {
+      // 仅清理当前缓存，避免并发切换地区时误清后一次请求
+      if (areaItemsPromise === wrapped) {
+        areaItemsPromise = null
+        loadedAreaId = null
+      }
+      throw error
+    })
+    loadedAreaId = areaId
+    areaItemsPromise = wrapped
+    return wrapped
   }
 
   return {

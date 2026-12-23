@@ -69,6 +69,9 @@ export const useAreaStore = defineStore('area', () => {
         selectedTopArea.value = areaFirstTop.value
         selectedArea.value = selectedTopArea.value.name ?? ''
         selectedChildArea.value = areaFirstChild.value
+      }).catch((error) => {
+        loadPromise = null
+        throw error
       })
     }
     return loadPromise
