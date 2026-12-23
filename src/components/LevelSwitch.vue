@@ -1,17 +1,16 @@
 <script setup lang="ts">
-import { useOverlay } from 'src/hooks/useOverlay'
+import { useOverlayControl } from 'src/hooks/useOverlayControl'
+import { useOverlayStore } from 'src/stores/overlayStore'
 
+const { overlayVisible, overlayIcon, overlayIconColor } = useOverlayControl()
 const {
-  overlayVisible,
-  overlayIcon,
-  overlayIconColor,
   overlaySelectionConfig,
   overlayCardVisible,
   overlayAreaTab,
   overlaySelections,
   overlaySelectionCounts,
-  overlayInitGroup,
-} = useOverlay()
+  initGroup,
+} = useOverlayStore()
 </script>
 
 <template>
@@ -84,7 +83,7 @@ const {
                 bg-color="grey-6"
                 size="sm"
                 icon="mdi-close"
-                @click.stop="overlayInitGroup(area?.area?.code, groupIndex)"
+                @click.stop="initGroup(area?.area?.code, groupIndex)"
               />
               <q-option-group
                 v-model="overlaySelections[area?.area?.code || ''][groupIndex]"
