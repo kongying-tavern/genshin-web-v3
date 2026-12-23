@@ -27,7 +27,7 @@ const popupWindowRef = useTemplateRef<HTMLElement>('popupWindowDom')
 const isLandscape = computed(() => $q.screen.width > 850)
 
 // 常驻层只触发一次加载与事件注册，布局切换不重复执行
-areaStore.loadAreas()
+void areaStore.loadAreas().catch(() => {})
 useEasterEgg()
 useGiteeAuth()
 const popupLayer = usePopupLayer()

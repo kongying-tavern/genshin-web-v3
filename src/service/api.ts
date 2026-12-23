@@ -41,7 +41,7 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (res) => {
-    if (res.data.errorStatus != 200) {
+    if (res.data?.errorStatus != null && res.data.errorStatus != 200) {
       createNotify(`${res.data.code} ${res.data.message}`, 'negative')
       return Promise.reject(new Error(`${res.data.message}`))
     }

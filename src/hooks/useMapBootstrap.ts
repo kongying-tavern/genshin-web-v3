@@ -73,7 +73,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
       mapLayer.opacitySwitch()
       void markStore.refreshLayerCount()
       updateAreaMap()
-    })
+    }).catch(() => {})
 
     visitorTokenTimer = setInterval(() => {
       void ensureVisitorToken().catch(() => {})
