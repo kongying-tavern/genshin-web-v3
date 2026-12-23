@@ -1,50 +1,40 @@
 <!-- 地图主页 -->
 <script setup lang="ts">
+import { useQuasar } from 'quasar'
 import { isOfficialClient } from 'src/shared/buildEnv'
 import { mapDom } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
+import { useAuthStore } from 'src/stores/authStore'
 import { usePopupStore } from 'src/stores/popupStore'
-import { defineAsyncComponent, provide, ref, useTemplateRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import ExtraBtn from '../components/ExtraBtn.vue'
-import ItemSelector from '../components/ItemSelector.vue'
-import LevelSwitch from '../components/LevelSwitch.vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
-import { areaMountKey } from '../hooks/areaMount'
+import SaveDialog from '../components/SaveDialogs.vue'
+import { useEasterEgg } from '../hooks/useEasterEgg'
+import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useMapLayer } from '../hooks/useMapLayer'
+import LandscapeLayout from '../layouts/LandscapeLayout.vue'
+import PortraitLayout from '../layouts/PortraitLayout.vue'
 
-const AreaSelector = defineAsyncComponent(
-  () => import('../components/AreaSelector.vue'),
-)
-
-const route = useRoute()
+const $q = useQuasar()
 const areaStore = useAreaStore()
+const authStore = useAuthStore()
 const popupStore = usePopupStore()
-const areaMountRef = ref<HTMLElement | null>(null)
 const popupWindowRef = useTemplateRef<HTMLElement>('popupWindowDom')
+const isLandscape = computed(() => $q.screen.width > 850)
+
+// 常驻层只触发一次加载与事件注册，布局切换不重复执行
+areaStore.loadAreas()
+useEasterEgg()
+useGiteeAuth()
+useMapBootstrap()
 
 // 弹窗 DOM 由页面持有，同步给 popupStore 供 Leaflet 绑定与各 hook 复用
 watch(popupWindowRef, (el) => {
   popupStore.windowDom = el
 }, { immediate: true })
 
-const mapLayer = useMapLayer()
-const {
-  loading,
-  teleportState,
-  opacityState,
-  undergroundOpacity,
-  undergroundShow,
-  refreshLayerGroup,
-  teleportSwitch,
-  opacitySwitch,
-  undergroundOpacitySwitch,
-} = mapLayer
-
-provide(areaMountKey, areaMountRef)
-
-useMapBootstrap({ route })
+const { loading } = useMapLayer()
 </script>
 
 <template>
@@ -60,58 +50,18 @@ useMapBootstrap({ route })
         :class="!isOfficialClient ? 'non-official' : ''"
       />
     </div>
-    <!-- 地区选择器 -->
-    <AreaSelector />
-    <!-- 物品筛选器 -->
-    <ItemSelector @refresh="refreshLayerGroup" />
+    <LandscapeLayout v-if="isLandscape" />
+    <PortraitLayout v-else />
     <!-- 地图上点位的弹窗 -->
     <div v-show="popupStore.windowShow" id="popup_window" ref="popupWindowDom">
-      <PopupWindow
-        v-if="popupStore.handleLayer"
-        :layer="popupStore.handleLayer"
-        @close="popupStore.closePopup"
-      />
+      <PopupWindow v-if="popupStore.handleLayer" />
     </div>
-    <!-- 左下侧各种开关 -->
-    <div class="switch_list">
-      <div class="switch row items-center">
-        <div
-          class="switch_btn"
-          :class="{ on: teleportState }"
-          @click="teleportSwitch"
-        />
-        <div class="text">
-          传送点位
-        </div>
+    <!-- 存档弹窗 -->
+    <q-dialog v-model="authStore.saveWindow">
+      <div style="max-width: 100vw; max-height: 80vh">
+        <SaveDialog />
       </div>
-      <div class="switch row items-center">
-        <div
-          class="switch_btn"
-          :class="{ on: opacityState }"
-          @click="opacitySwitch"
-        />
-        <div class="text">
-          标记点位
-        </div>
-      </div>
-      <div v-if="undergroundShow" class="underground_toggle">
-        <div class="switch row items-center">
-          <div
-            class="switch_btn"
-            :class="{ on: undergroundOpacity }"
-            @click="undergroundOpacitySwitch"
-          />
-          <div class="text">
-            仅显示分层点位
-          </div>
-        </div>
-      </div>
-    </div>
-    <!-- 左上侧存档入口 -->
-    <ExtraBtn />
-    <div class="area_components">
-      <LevelSwitch :area="areaStore.selectedChildArea || {}" />
-    </div>
+    </q-dialog>
     <q-inner-loading :showing="loading" style="z-index: 2000">
       <q-spinner-gears size="50rem" color="primary" />
     </q-inner-loading>

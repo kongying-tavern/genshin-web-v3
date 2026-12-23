@@ -1,6 +1,5 @@
 import type { Map as LeafletMap } from 'leaflet'
 import type { PluginConfig } from 'src/types'
-import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
 import { map } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
@@ -8,15 +7,14 @@ import { useConfigStore } from 'src/stores/configStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { drawMap } from 'src/utils/mapRenderer'
 import { onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { markedCountKey, markedLayersKey, markedTimeLayersKey, selectedAreaKey } from '../shared/storageKeys'
 import { useMapLayer } from './useMapLayer'
 import { useUrlTarget } from './useUrlTarget'
 
 /** 地图页的启动编排：URL 定位、建图、游客态续期与跨 store 联动。 */
-export function useMapBootstrap(options: {
-  route: RouteLocationNormalizedLoaded
-}) {
-  const { route } = options
+export function useMapBootstrap() {
+  const route = useRoute()
   const mapLayer = useMapLayer()
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
