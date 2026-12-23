@@ -125,7 +125,7 @@ export function useSaveData() {
         if (confirm('你确定要使用云端存档吗')) {
           const cloudData = cloudSave.value.data
           if (cloudData) {
-            loadSave({ data: cloudData }, true)
+            void loadSave(cloudData, true)
           }
         }
         break
@@ -206,7 +206,7 @@ export function useSaveData() {
   }
 
   // 读档：写保存锚点并把云端数据交给图层层应用到本地
-  async function loadSave(data: SaveGist | { data: SaveGist }, skipConfirm = false) {
+  async function loadSave(data: SaveGist, skipConfirm = false) {
     if (!skipConfirm && authStore.changeMark) {
       if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
         return
@@ -214,9 +214,7 @@ export function useSaveData() {
     }
     loading.value = true
     const res = await getGiteeGist()
-    const targetId = 'data' in data
-      ? data.data.id
-      : data.id
+    const targetId = data.id
     localStorage.setItem(saveIdKey, targetId)
     const cloudData = res.data.find((item: SaveGist) => item.id == targetId)
     localStorage.setItem(saveTimeKey, toTimestampString(cloudData.updated_at))
@@ -241,53 +239,49 @@ export function useSaveData() {
     }
   }
 
+  // 启动时若存在本地标记但尚无云端存档，自动新建存档并上传本地标记
+  async function syncLocalSaveOnStartup() {
+    if (saveId.value != null || markStore.markedIds.length === 0) {
+      return
+    }
+    alert('检测到你有本地存档未上传至云端，已自动为您新建存档')
+    loading.value = true
+    const created = await addGiteeGist({
+      files: {
+        Data_KYJG: { content: '[]' },
+        Time_KYJG: { content: '{}' },
+      },
+      description: '新的存档',
+    })
+    if (created.status != 201) {
+      loading.value = false
+      return
+    }
+    createNotify('新存档创建成功！')
+    saveId.value = created.data.id
+    localStorage.setItem(saveIdKey, created.data.id)
+    const updated = await editGiteeGist({
+      id: saveId.value ?? '',
+      files: {
+        Data_KYJG: {
+          content: JSON.stringify(markStore.getMarkedIdStrings()),
+        },
+        Time_KYJG: {
+          content: JSON.stringify(markStore.getTimeLayers()),
+        },
+      },
+    })
+    if (updated.status == 200) {
+      createNotify('已读取存档')
+      const res = await getGiteeGist()
+      saveData.value = pickSaveRows(res.data)
+    }
+    loading.value = false
+  }
+
   onMounted(() => {
     saveId.value = localStorage.getItem(saveIdKey)
-    querySaves().then(() => {
-      const localSavedLayers = markStore.markedIds
-      if (saveId.value == null) {
-        if (localSavedLayers.length != 0) {
-          alert('检测到你有本地存档未上传至云端，已自动为您新建存档')
-          loading.value = true
-          const data = {
-            files: {
-              Data_KYJG: { content: '[]' },
-              Time_KYJG: { content: '{}' },
-            },
-            description: '新的存档',
-          }
-          addGiteeGist(data).then((res) => {
-            if (res.status == 201) {
-              createNotify('新存档创建成功！')
-              saveId.value = res.data.id
-              localStorage.setItem(saveIdKey, res.data.id)
-              const markedLayers = markStore.getMarkedIdStrings()
-              const markedTimelayers = markStore.getTimeLayers()
-              const updateData = {
-                id: saveId.value ?? '',
-                files: {
-                  Data_KYJG: {
-                    content: JSON.stringify(markedLayers),
-                  },
-                  Time_KYJG: {
-                    content: JSON.stringify(markedTimelayers),
-                  },
-                },
-              }
-              editGiteeGist(updateData).then((res) => {
-                if (res.status == 200) {
-                  createNotify('已读取存档')
-                  getGiteeGist().then((res) => {
-                    saveData.value = pickSaveRows(res.data)
-                    loading.value = false
-                  })
-                }
-              })
-            }
-          })
-        }
-      }
-    })
+    void querySaves().then(syncLocalSaveOnStartup)
   })
 
   return {

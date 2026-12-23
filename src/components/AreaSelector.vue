@@ -3,6 +3,7 @@
 import { useAreaStore } from 'src/stores/areaStore'
 import { useAreaSelection } from '../hooks/useAreaSelection'
 import { useEasterEgg } from '../hooks/useEasterEgg'
+import { getCssCode } from '../utils/area'
 
 const areaStore = useAreaStore()
 const baseUrl = import.meta.env.BASE_URL
@@ -16,7 +17,6 @@ const {
   changeArea,
   changeChildArea,
   checkChildArea,
-  getCssCode,
 } = useAreaSelection()
 </script>
 

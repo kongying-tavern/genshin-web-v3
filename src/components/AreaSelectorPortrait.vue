@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { useAreaStore } from 'src/stores/areaStore'
 import { useAreaSelection } from '../hooks/useAreaSelection'
+import { getCssCode } from '../utils/area'
 
 const areaStore = useAreaStore()
 const baseUrl = import.meta.env.BASE_URL
@@ -10,7 +11,6 @@ const {
   areaSelectorShow,
   changeArea,
   changeChildArea,
-  getCssCode,
 } = useAreaSelection()
 </script>
 

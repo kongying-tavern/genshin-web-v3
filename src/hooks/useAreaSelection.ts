@@ -61,11 +61,6 @@ export function useAreaSelection() {
     childAreaShow.value = e
   }
 
-  function getCssCode(code = '') {
-    code = code || ''
-    return code.replace(/:/gu, '_')
-  }
-
   return {
     areaSelectorShow,
     childAreaShow,
@@ -74,6 +69,5 @@ export function useAreaSelection() {
     changeArea,
     changeChildArea,
     checkChildArea,
-    getCssCode,
   }
 }
