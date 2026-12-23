@@ -5,18 +5,16 @@ import {
   joinDocUrl,
   siteUrl,
 } from 'src/shared/siteUrls'
-import { ref } from 'vue'
-
 // 模块级闸门：所有调用方共享"只提示一次"的语义
-const noticeShown = ref(false)
+let noticeShown = false
 
 /** 非官方客户端提示，整个会话只弹一次。 */
 export function useClientNotice() {
   function showNotice() {
-    if (noticeShown.value || isOfficialClient) {
+    if (noticeShown || isOfficialClient) {
       return
     }
-    noticeShown.value = true
+    noticeShown = true
     Dialog.create({
       title: '【空荧酒馆】通知',
       html: true,
