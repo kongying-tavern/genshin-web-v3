@@ -1,9 +1,42 @@
 import axios from 'axios'
-import { apiBase } from 'src/shared/buildEnv'
+import { apiBase, isToyBuild } from 'src/shared/buildEnv'
+import { userTokenKey } from 'src/shared/storageKeys'
 import { createNotify } from '../utils/notify'
+import { getCookies } from '../utils/storage'
+import { getUserToken } from './visitorRequest'
 
 const api = axios.create({
   baseURL: `${apiBase}/api`,
+})
+
+/** 凭证过期错误，由 UI 层订阅后统一提示与刷新。 */
+export class TokenExpiredError extends Error {
+  constructor() {
+    super('用户凭证已过期')
+  }
+}
+
+type TokenExpiredListener = () => void
+const tokenExpiredListeners = new Set<TokenExpiredListener>()
+
+/** 订阅凭证过期事件，返回取消订阅函数。 */
+export function onTokenExpired(listener: TokenExpiredListener): () => void {
+  tokenExpiredListeners.add(listener)
+  return () => {
+    tokenExpiredListeners.delete(listener)
+  }
+}
+
+api.interceptors.request.use((config) => {
+  const token = isToyBuild
+    ? getUserToken()
+    : getCookies(userTokenKey)
+  if (token == null && !isToyBuild) {
+    tokenExpiredListeners.forEach(listener => listener())
+    return Promise.reject(new TokenExpiredError())
+  }
+  config.headers.Authorization = `Bearer ${token || ''}`
+  return config
 })
 
 api.interceptors.response.use(
@@ -15,6 +48,9 @@ api.interceptors.response.use(
     return res
   },
   (error) => {
+    if (error instanceof TokenExpiredError) {
+      return Promise.reject(error)
+    }
     if (error.response) {
       createNotify(
         `${error.response.status} ${error.response.statusText}`,
@@ -27,6 +63,7 @@ api.interceptors.response.use(
     else {
       createNotify(error.message, 'negative')
     }
+    return Promise.reject(error)
   },
 )
 

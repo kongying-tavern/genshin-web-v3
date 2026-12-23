@@ -6,7 +6,7 @@ import { mapDom } from 'src/shared/mapState'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useAuthStore } from 'src/stores/authStore'
 import { usePopupStore } from 'src/stores/popupStore'
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
 import { useEasterEgg } from '../hooks/useEasterEgg'
@@ -15,6 +15,8 @@ import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useMapLayer } from '../hooks/useMapLayer'
 import LandscapeLayout from '../layouts/LandscapeLayout.vue'
 import PortraitLayout from '../layouts/PortraitLayout.vue'
+import { onTokenExpired } from '../service/api'
+import { createNotify } from '../utils/notify'
 
 const $q = useQuasar()
 const areaStore = useAreaStore()
@@ -35,6 +37,12 @@ watch(popupWindowRef, (el) => {
 }, { immediate: true })
 
 const { loading } = useMapLayer()
+
+// 凭证过期由 UI 层统一提示与刷新，请求层只发出信号
+onScopeDispose(onTokenExpired(() => {
+  createNotify('用户凭证已过期，请刷新页面', 'negative')
+  window.location.reload()
+}))
 </script>
 
 <template>

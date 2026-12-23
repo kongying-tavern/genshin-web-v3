@@ -1,31 +1,13 @@
 import type { Method } from 'axios'
-import { isToyBuild } from 'src/shared/buildEnv'
-import { userTokenKey } from '../shared/storageKeys'
-import { getCookies } from '../utils/storage'
 import { api } from './api'
-import { getUserToken } from './visitorRequest'
-
-function readToken() {
-  return isToyBuild
-    ? getUserToken()
-    : getCookies(userTokenKey)
-}
 
 function defaultRequest(url: string, data: unknown, method: Method = 'post') {
   return api({
     method,
     url,
     data: JSON.stringify(data),
-    transformRequest: (data) => {
-      if (readToken() == null && isToyBuild === false) {
-        alert('用户凭证已过期，请刷新页面')
-        window.location.reload()
-      }
-      return data
-    },
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${readToken() || ''}`,
     },
   })
 }
