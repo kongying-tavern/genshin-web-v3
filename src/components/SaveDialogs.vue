@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { QTableProps } from 'quasar'
-import { useAuthStore } from 'src/stores/authStore'
 import { formatTimestamp } from 'src/utils/time'
+import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useSaveData } from '../hooks/useSaveData'
 
-const authStore = useAuthStore()
+const { logout } = useGiteeAuth()
 
 // q-table 列配置属于视图关注点，留在组件内
 const saveColumns: QTableProps['columns'] = [
@@ -85,7 +85,7 @@ const {
               style="margin-right: 15rem"
               @click="updateSave"
             />
-            <q-btn color="red" label="注销" @click="authStore.logout" />
+            <q-btn color="red" label="注销" @click="logout" />
           </div>
         </template>
         <template #body-cell-state="props">
@@ -144,7 +144,7 @@ const {
               style="margin-left: 5px"
               color="red"
               size="28px"
-              @click="authStore.logout"
+              @click="logout"
             />
             <q-icon
               v-close-popup

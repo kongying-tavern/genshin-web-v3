@@ -11,6 +11,14 @@ import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefr
 
 let instance: ReturnType<typeof createGiteeAuth> | null = null
 
+interface GiteeTokenResponse {
+  data: {
+    access_token: string
+    expires_in: number
+    refresh_token: string
+  }
+}
+
 /** Gitee 授权流程与令牌刷新，注册在常驻层，布局与按钮共享同一实例。 */
 export function useGiteeAuth() {
   if (!instance) {
@@ -25,6 +33,13 @@ function createGiteeAuth() {
   const router = useRouter()
   const authStore = useAuthStore()
 
+  function persistToken(res: GiteeTokenResponse) {
+    setStorage(giteeAccessTokenKey, res.data.access_token)
+    setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
+    setStorage(giteeRefreshTokenKey, res.data.refresh_token)
+    authStore.saveWindow = true
+  }
+
   onMounted(() => {
     // 回调时记录用户的 code
     const code = route.query.code
@@ -37,12 +52,7 @@ function createGiteeAuth() {
       authStore.isLogged
       && getStorage(giteeAccessTokenKey) == null
     ) {
-      getGiteeToken().then((res) => {
-        setStorage(giteeAccessTokenKey, res.data.access_token)
-        setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
-        setStorage(giteeRefreshTokenKey, res.data.refresh_token)
-        authStore.saveWindow = true
-      })
+      getGiteeToken().then(persistToken)
     }
   })
 
@@ -51,24 +61,14 @@ function createGiteeAuth() {
     if (authStore.isLogged) {
       if (getStorage(giteeAccessTokenKey) != undefined) {
         if (getCookies(giteeAccessExpiresKey) == null) {
-          refreshGiteeToken().then((res) => {
-            setStorage(giteeAccessTokenKey, res.data.access_token)
-            setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
-            setStorage(giteeRefreshTokenKey, res.data.refresh_token)
-            authStore.saveWindow = true
-          })
+          refreshGiteeToken().then(persistToken)
         }
         else {
           authStore.saveWindow = true
         }
       }
       else {
-        getGiteeToken().then((res) => {
-          setStorage(giteeAccessTokenKey, res.data.access_token)
-          setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
-          setStorage(giteeRefreshTokenKey, res.data.refresh_token)
-          authStore.saveWindow = true
-        })
+        getGiteeToken().then(persistToken)
       }
     }
     else {
@@ -97,11 +97,19 @@ function createGiteeAuth() {
         else {
           const randomNum = Math.floor(Math.random() * clientList.length)
           const clientId = clientList[randomNum][0]
-          localStorage.setItem(giteeClientIdKey, String(randomNum))
+          setStorage(giteeClientIdKey, String(randomNum))
           window.location.href = `${giteeAuthorizeUrl}?client_id=${clientId}&redirect_uri=${loginRedirectUrl}&response_type=code`
         }
       })
   }
 
-  return { checkLogState }
+  // 登出确认与刷新属于 UI 流程，store 只负责清理登录态
+  function logout() {
+    if (confirm('你确定要登出吗？')) {
+      authStore.clearLogin()
+      window.location.reload()
+    }
+  }
+
+  return { checkLogState, logout }
 }

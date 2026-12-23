@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { getStorage } from 'src/utils/storage'
+import { getStorage, removeStorage } from 'src/utils/storage'
 import { ref } from 'vue'
 import { giteeUserCodeKey } from '../shared/storageKeys'
 
@@ -9,18 +9,16 @@ export const useAuthStore = defineStore('auth', () => {
   const saveWindow = ref(false)
   const changeMark = ref(false)
 
-  function logout() {
-    if (confirm('你确定要登出吗？')) {
-      localStorage.removeItem(giteeUserCodeKey)
-      isLogged.value = false
-      window.location.reload()
-    }
+  /** 清理登录态，确认与刷新由 UI 层负责。 */
+  function clearLogin() {
+    removeStorage(giteeUserCodeKey)
+    isLogged.value = false
   }
 
   return {
     isLogged,
     saveWindow,
     changeMark,
-    logout,
+    clearLogin,
   }
 })

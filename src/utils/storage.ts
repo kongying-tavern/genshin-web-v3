@@ -14,6 +14,10 @@ export function getStorage(name: string): string | null {
   return localStorage.getItem(name)
 }
 
+export function removeStorage(name: string): void {
+  localStorage.removeItem(name)
+}
+
 export function setCookies(name: string, value: string | boolean, expires: number): void {
   Cookies.set(name, String(value), {
     expires: `${expires}s`,
