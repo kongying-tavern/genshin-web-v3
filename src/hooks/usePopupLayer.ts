@@ -1,7 +1,8 @@
-import type { PopupLayerData, PopupLayerEvent } from 'src/types'
+import type { PopupLayerData } from 'src/types'
 import { markedCountKey } from 'src/shared/storageKeys'
 import { useAuthStore } from 'src/stores/authStore'
 import { useMapStore } from 'src/stores/mapStore'
+import { usePopupStore } from 'src/stores/popupStore'
 import {
   layerMark,
   updateClusterByMarker,
@@ -14,14 +15,10 @@ import {
 import { ref, watch } from 'vue'
 
 /** 点位弹窗的数据派生、标记状态与大图弹窗。 */
-export function usePopupLayer(
-  layer: () => PopupLayerEvent,
-  emit: {
-    (event: 'close'): void
-  },
-) {
+export function usePopupLayer() {
   const mapStore = useMapStore()
   const authStore = useAuthStore()
+  const popupStore = usePopupStore()
 
   const layerData = ref<PopupLayerData>({
     markerTitle: '',
@@ -34,17 +31,23 @@ export function usePopupLayer(
   const marked = ref(false)
   const teleportType = ref<boolean | undefined>(false)
 
-  watch(layer, (val) => {
+  watch(() => popupStore.handleLayer, (val) => {
+    if (!val) {
+      return
+    }
     layerData.value = val.target.options.data
     teleportType.value = val.target.options.icon.options.teleport
     const layerId = val.target.options.data.id
     marked.value = isMarkedLayer(layerId)
-  })
+  }, { immediate: true })
 
   // 标记动作在此内聚：切换本地态、着色、更新计数与存储、刷新聚合点
   function markLayer() {
+    const target = popupStore.handleLayer?.target
+    if (!target) {
+      return
+    }
     marked.value = !marked.value
-    const target = layer().target
     const data = target.options.data
     const layerId = data.id
     const itemList = (data.itemList || []) as Array<{ itemId: number, count: number }>
@@ -75,16 +78,11 @@ export function usePopupLayer(
     authStore.changeMark = true
   }
 
-  function closeLayer() {
-    emit('close')
-  }
-
   return {
     layerData,
     fullImgWindow,
     marked,
     teleportType,
     markLayer,
-    closeLayer,
   }
 }

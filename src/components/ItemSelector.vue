@@ -1,23 +1,9 @@
 <!-- 物品选择器 -->
 <script setup lang="ts">
 import { useMapStore } from 'src/stores/mapStore'
-import { useTemplateRef, watch } from 'vue'
-import { useAreaMount } from '../hooks/areaMount'
 import { useItemFilter } from '../hooks/useItemFilter'
 
-const emit = defineEmits<{
-  refresh: []
-}>()
-
 const mapStore = useMapStore()
-
-// useTemplateRef 绑定本组件的挂载节点，再同步给跨组件共享的 ref
-const mountEl = useTemplateRef<HTMLElement>('areaMount')
-const areaMountRef = useAreaMount()
-watch(mountEl, (el) => {
-  areaMountRef.value = el
-}, { immediate: true })
-
 const baseUrl = import.meta.env.BASE_URL
 
 const {
@@ -34,7 +20,7 @@ const {
   handleItemIconError,
   checkItemLength,
   countLayer,
-} = useItemFilter(emit)
+} = useItemFilter()
 </script>
 
 <template>
@@ -201,8 +187,10 @@ const {
             </q-scroll-area>
           </div>
         </div>
-        <!-- 地区选择器（远程挂载） -->
-        <div ref="areaMount" class="area_selector_foreign" />
+        <!-- 竖屏地区选择器由布局通过插槽组合 -->
+        <div class="area_selector_foreign">
+          <slot name="area-selector" />
+        </div>
       </div>
     </div>
   </div>

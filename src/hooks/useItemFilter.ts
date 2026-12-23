@@ -14,9 +14,7 @@ import { useClientNotice } from './useClientNotice'
 import { useMapLayer } from './useMapLayer'
 
 /** 物品筛选：分类与图标加载、勾选、计数与已选管理。 */
-export function useItemFilter(emit: {
-  (event: 'refresh'): void
-}) {
+export function useItemFilter() {
   const mapStore = useMapStore()
   const areaStore = useAreaStore()
   const mapLayer = useMapLayer()
@@ -150,7 +148,7 @@ export function useItemFilter(emit: {
       mapStore.selectedItemList.splice(index, 1)
     }
     if (valueTypeIds.includes(10) || valueTypeIds.includes(11)) {
-      emit('refresh')
+      mapLayer.refreshLayerGroup()
     }
     showNotice()
   }
