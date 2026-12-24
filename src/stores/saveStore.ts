@@ -81,23 +81,35 @@ export const useSaveStore = defineStore('save', () => {
   )
 
   let loadPromise: Promise<void> | null = null
+  let loadSeq = 0
+  let listTasks = 0
   function loadSaves(force = false) {
     if (!force && loadPromise) {
       return loadPromise
     }
+    const seq = ++loadSeq
+    listTasks += 1
     listLoading.value = true
     saveData.value = []
-    loadPromise = getGiteeGist()
-      .then((res) => {
-        saveData.value = pickSaveRows(res.data)
-        listLoading.value = false
-      })
+    const request = getGiteeGist().then((res) => {
+      if (seq !== loadSeq) {
+        return
+      }
+      saveData.value = pickSaveRows(res.data)
+    })
+    const wrapped = request
       .catch((error) => {
-        listLoading.value = false
-        loadPromise = null
+        if (loadPromise === wrapped) {
+          loadPromise = null
+        }
         throw error
       })
-    return loadPromise
+      .finally(() => {
+        listTasks = Math.max(0, listTasks - 1)
+        listLoading.value = listTasks > 0
+      })
+    loadPromise = wrapped
+    return wrapped
   }
 
   async function addSave() {
@@ -106,7 +118,9 @@ export const useSaveStore = defineStore('save', () => {
       const res = await addGiteeGist(emptySavePayload())
       if (res.status == 201) {
         emitAppNotice('新存档创建成功！')
-        await loadSaves(true)
+        await loadSaves(true).catch(() => {
+          emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+        })
       }
     }
     catch (error) {
@@ -199,7 +213,9 @@ export const useSaveStore = defineStore('save', () => {
       if (res.status == 200) {
         emitAppNotice('修改成功！')
       }
-      await loadSaves(true)
+      await loadSaves(true).catch(() => {
+        emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+      })
     }
     catch (error) {
       emitAppNotice(`修改失败！${errorMessage(error, '请稍后重试')}`, 'negative')
@@ -217,14 +233,18 @@ export const useSaveStore = defineStore('save', () => {
       const targetId = data.id
       const cloudData = (res.data as SaveGist[])
         .find(item => item.id == targetId)
-      if (!cloudData) {
+      if (!cloudData?.files?.Data_KYJG) {
         throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
       }
       setStorage(saveIdKey, targetId)
       saveId.value = targetId
-      setStorage(saveTimeKey, toTimestampString(cloudData.updated_at))
+      const ts = toTimestampString(cloudData.updated_at)
+      if (ts) {
+        setStorage(saveTimeKey, ts)
+      }
       markStore.applySaveContent(cloudData.files.Data_KYJG.content)
       markStore.resetLayerCount()
+      changeMark.value = false
       saveWindow.value = false
       emitAppNotice('读取成功')
       void markStore.refreshLayerCount()
@@ -240,7 +260,9 @@ export const useSaveStore = defineStore('save', () => {
       const res = await deleteGiteeGist(data)
       if (res.status == 204) {
         emitAppNotice('删除成功！')
-        await loadSaves(true)
+        await loadSaves(true).catch(() => {
+          emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+        })
       }
     }
     catch (error) {
@@ -271,14 +293,24 @@ export const useSaveStore = defineStore('save', () => {
         id: saveId.value ?? '',
         files: markFiles(),
       })
-      if (updated.status == 200) {
-        emitAppNotice('已读取存档')
-        setStorage(saveTimeKey, toTimestampString(updated.data?.updated_at || created.data?.updated_at))
-        await loadSaves(true)
-      }
-      else {
+      if (updated.status != 200) {
         emitAppNotice('上传本地存档失败，请稍后重试', 'negative')
+        return
       }
+      emitAppNotice('已读取存档')
+      const ts = toTimestampString(
+        updated.data?.updated_at || created.data?.updated_at,
+      )
+      if (ts) {
+        setStorage(saveTimeKey, ts)
+      }
+      changeMark.value = false
+      await loadSaves(true).catch(() => {
+        emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+      })
+    }
+    catch (error) {
+      emitAppNotice(`同步本地存档失败！${errorMessage(error, '请稍后重试')}`, 'negative')
     }
     finally {
       actionLoading.value = false
