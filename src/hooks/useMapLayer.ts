@@ -31,6 +31,8 @@ function createMapLayer() {
   let teleportGroup: L.LayerGroup | undefined
   const teleportMap = new Map<string, L.LayerGroup>()
   let chestGroup: L.LayerGroup | undefined
+  // 当前真正挂载到地图上的图层组，避免重复增删导致聚合插件内部状态错乱
+  const attachedGroups = new Set<L.Layer>()
 
   // 传送点缓存按地区 code 索引，避免名称重名或地区未就绪时撞键
   function teleportAreaKey() {
@@ -53,6 +55,28 @@ function createMapLayer() {
     return active && requestSeqByKey.get(key) === seq
   }
 
+  // 使所有在途点位请求失效，避免已取消的选中项在响应到达后才挂载
+  function invalidateRequests() {
+    for (const key of requestSeqByKey.keys()) {
+      requestSeqByKey.set(key, (requestSeqByKey.get(key) ?? 0) + 1)
+    }
+  }
+
+  function attachLayerGroup(layerGroup: L.Layer | undefined) {
+    if (!layerGroup || attachedGroups.has(layerGroup) || !map.value) {
+      return
+    }
+    map.value.addLayer(layerGroup)
+    attachedGroups.add(layerGroup)
+  }
+
+  function detachLayerGroup(layerGroup: L.Layer | undefined) {
+    if (!layerGroup || !attachedGroups.delete(layerGroup)) {
+      return
+    }
+    map.value?.removeLayer(layerGroup)
+  }
+
   // 按当前标记态复位并着色点位组的每个点位
   function applyMarkedStyle(layerGroup: L.LayerGroup) {
     layerGroup.eachLayer((layer) => {
@@ -65,10 +89,10 @@ function createMapLayer() {
     })
   }
 
-  // 激活点位组：按标记态着色并挂到地图
+  // 激活点位组：按标记态着色并挂到地图，已挂载时只更新着色
   function activateLayerGroup(layerGroup: L.LayerGroup) {
     applyMarkedStyle(layerGroup)
-    map.value?.addLayer(layerGroup as unknown as L.Layer)
+    attachLayerGroup(layerGroup)
   }
 
   // 为点位组的每个点位绑定弹窗并按标记态着色
@@ -111,7 +135,8 @@ function createMapLayer() {
       endRequest(requestKey, seq, false)
       return undefined
     }
-    if (!endRequest(requestKey, seq, true)) {
+    const stillSelected = mapStore.selectedItemList.some(selected => selected.id == item.id)
+    if (!endRequest(requestKey, seq, stillSelected)) {
       return undefined
     }
     const iconUrl = mapStore.iconUrlOf(item.iconId)
@@ -127,22 +152,39 @@ function createMapLayer() {
     }
     bindPopupAndMarks(layerGroup)
     // subGroup 需 addTo(map) 才会把子点位注入聚合父组，宝箱与非宝箱一致处理
-    map.value?.addLayer(layerGroup)
+    attachLayerGroup(layerGroup)
     mapLayerMap.value.set(item.id, layerGroup)
     return layerGroup
   }
 
   // 切换点位的显隐
   function switchLayerGroup(value: ChangeItem) {
+    const requestKey = `item:${value.item.id}`
     if (value.type == 1) {
       void loadItemLayerGroup(value.item).catch(notifyRequestError)
     }
     else {
-      const layerGroup = mapLayerMap.value.get(value.item.id)
-      if (layerGroup) {
-        map.value?.removeLayer(layerGroup as unknown as L.Layer)
-      }
+      requestSeqByKey.set(requestKey, (requestSeqByKey.get(requestKey) ?? 0) + 1)
+      detachLayerGroup(mapLayerMap.value.get(value.item.id) as unknown as L.Layer | undefined)
     }
+  }
+
+  // 清空已选点位图层并使在途请求失效
+  function closeAll() {
+    invalidateRequests()
+    for (const layerGroup of mapLayerMap.value.values()) {
+      detachLayerGroup(layerGroup as unknown as L.Layer)
+    }
+  }
+
+  // 底图重建后重置旧地图上的图层缓存与在途请求
+  function resetAfterMapRedraw() {
+    invalidateRequests()
+    attachedGroups.clear()
+    mapLayerMap.value.clear()
+    teleportMap.clear()
+    teleportGroup = undefined
+    chestGroup = undefined
   }
 
   // 刷新点位的状态
@@ -156,9 +198,7 @@ function createMapLayer() {
 
   // 查询并生成该地区的传送点
   function teleportLayerInit() {
-    if (teleportGroup != null) {
-      map.value?.removeLayer(teleportGroup)
-    }
+    detachLayerGroup(teleportGroup)
     const areaKey = teleportAreaKey()
     if (
       !teleportMap.has(areaKey)
@@ -218,20 +258,15 @@ function createMapLayer() {
         // 地区已切换或传送点已关闭时只写缓存，不覆盖当前挂载的图层
         if (teleportAreaKey() === areaKey && mapViewStore.teleportState) {
           teleportGroup = layerGroup
-          map.value?.addLayer(teleportGroup)
+          attachLayerGroup(teleportGroup)
         }
       }, () => {
         endRequest(requestKey, seq, false)
       }).catch(notifyRequestError)
     }
     else {
-      if (teleportGroup) {
-        map.value?.removeLayer(teleportGroup)
-      }
       teleportGroup = teleportMap.get(areaKey)
-      if (teleportGroup) {
-        map.value?.addLayer(teleportGroup)
-      }
+      attachLayerGroup(teleportGroup)
     }
   }
 
@@ -241,8 +276,8 @@ function createMapLayer() {
     if (mapViewStore.teleportState) {
       teleportLayerInit()
     }
-    else if (teleportGroup) {
-      map.value?.removeLayer(teleportGroup)
+    else {
+      detachLayerGroup(teleportGroup)
     }
   }
 
@@ -280,20 +315,17 @@ function createMapLayer() {
     }).addTo(map.value as L.Map)
   }
 
-  function getChestGroup() {
-    return chestGroup
-  }
-
   return {
     loadItemLayerGroup,
     switchLayerGroup,
+    closeAll,
+    resetAfterMapRedraw,
     refreshLayerGroup,
     teleportLayerInit,
     teleportSwitch,
     opacitySwitch,
     undergroundOpacitySwitch,
     initChestGroup,
-    getChestGroup,
   }
 }
 
