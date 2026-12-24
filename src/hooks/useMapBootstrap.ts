@@ -1,4 +1,3 @@
-import type { Map as LeafletMap } from 'leaflet'
 import type { PluginConfig } from 'src/types'
 import type { ShallowRef } from 'vue'
 import { ensureVisitorToken } from 'src/service/visitorRequest'
@@ -47,12 +46,10 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
 
     if (redrawMap) {
       bindPopupClose()
-      // 底图切换后旧图层缓存失效，清空已选物品（由地图页编排，utils 不耦合 store）
+      // 底图切换后旧图层缓存失效，清空已选物品与旧地图实例上的聚合组
       mapStore.selectedItemList = []
-      const chestGroup = mapLayer.getChestGroup()
-      if (chestGroup && map.value) {
-        chestGroup.addTo(map.value as LeafletMap)
-      }
+      mapLayer.resetAfterMapRedraw()
+      mapLayer.initChestGroup()
     }
 
     // 新底图会重建 pane，按当前开关态重新应用点位样式

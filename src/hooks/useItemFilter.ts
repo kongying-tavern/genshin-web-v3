@@ -3,7 +3,6 @@ import _ from 'lodash'
 import { useAreaStore } from 'src/stores/areaStore'
 import { useMapStore } from 'src/stores/mapStore'
 import { useMarkStore } from 'src/stores/markStore'
-import { clearLayers } from 'src/utils/mapRenderer'
 import { onMounted, ref, watch } from 'vue'
 import { useClientNotice } from './useClientNotice'
 import { useMapLayer } from './useMapLayer'
@@ -54,7 +53,10 @@ export function useItemFilter() {
     if (valueTypeIds.includes(10)) {
       const array = []
       for (const i of mapStore.selectedItemList) {
-        if (!(i.typeIdList ?? []).includes(11)) {
+        if ((i.typeIdList ?? []).includes(11)) {
+          mapLayer.switchLayerGroup({ item: i, type: 0 })
+        }
+        else {
           array.push(i)
         }
       }
@@ -63,7 +65,10 @@ export function useItemFilter() {
     else if (valueTypeIds.includes(11)) {
       const array = []
       for (const i of mapStore.selectedItemList) {
-        if (!(i.typeIdList ?? []).includes(10)) {
+        if ((i.typeIdList ?? []).includes(10)) {
+          mapLayer.switchLayerGroup({ item: i, type: 0 })
+        }
+        else {
           array.push(i)
         }
       }
@@ -99,7 +104,7 @@ export function useItemFilter() {
   // 清除所有已选项
   function closeAll() {
     mapStore.selectedItemList = []
-    clearLayers()
+    mapLayer.closeAll()
     showNotice()
   }
 
