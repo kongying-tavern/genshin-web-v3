@@ -43,6 +43,9 @@ export default defineConfig((/* ctx */) => {
     // https://v2.quasar.dev/quasar-cli/prefetch-feature
     // preFetch: true,
 
+    // https://v2.quasar.dev/quasar-cli-vite/boot-files
+    boot: ['~/src/boot/pinia'],
+
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#css
     css: ['~/src/assets/css/app.scss'],
 
