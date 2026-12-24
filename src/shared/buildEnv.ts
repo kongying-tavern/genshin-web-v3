@@ -2,15 +2,26 @@
 export const isToyBuild = process.env.TOY_BUILD === 'true'
 export const isDev = import.meta.env.DEV
 export const apiBase = process.env.VITE_API_BASE
-function siteHost(value?: string) {
-  return (value || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase() || undefined
+/** 站点配置需带协议，统一归一化为浏览器 origin（协议 + 主机 + 端口）。 */
+function siteOrigin(value?: string) {
+  const text = (value || '').trim()
+  if (!text) {
+    return undefined
+  }
+  try {
+    const url = new URL(text)
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? url.origin
+      : undefined
+  }
+  catch {
+    return undefined
+  }
 }
 
-export const legacySite = siteHost(import.meta.env.VITE_LEGACY_SITE)
-export const newSite = siteHost(import.meta.env.VITE_NEW_SITE)
+export const legacySite = siteOrigin(import.meta.env.VITE_LEGACY_SITE)
+export const newSite = siteOrigin(import.meta.env.VITE_NEW_SITE)
 export const newSiteUrl = newSite
-  ? `https://${newSite}`
-  : undefined
 export const maintenanceEnd = (import.meta.env.VITE_MAINTENANCE_END || '').trim() || undefined
 
 /** 是否为官方客户端环境（FusionWeb 内核视为非官方）。 */
