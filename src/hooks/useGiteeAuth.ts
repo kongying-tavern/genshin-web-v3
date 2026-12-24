@@ -9,7 +9,7 @@ import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeUserCodeKey } from '../shared/storageKeys'
+import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeReturnPathKey, giteeUserCodeKey } from '../shared/storageKeys'
 
 let instance: ReturnType<typeof createGiteeAuth> | null = null
 
@@ -27,6 +27,16 @@ export function useGiteeAuth() {
     instance = createGiteeAuth()
   }
   return instance
+}
+
+/** 读取并清理发起授权前保存的站内返回地址。 */
+function consumeReturnPath(): string | null {
+  const raw = sessionStorage.getItem(giteeReturnPathKey)
+  sessionStorage.removeItem(giteeReturnPathKey)
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+    return null
+  }
+  return raw
 }
 
 function createGiteeAuth() {
@@ -64,7 +74,10 @@ function createGiteeAuth() {
     if (typeof code === 'string') {
       setStorage(giteeUserCodeKey, code)
       authStore.isLogged = true
-      router.push('/')
+      router.replace(consumeReturnPath() ?? '/')
+    }
+    else {
+      sessionStorage.removeItem(giteeReturnPathKey)
     }
     if (
       authStore.isLogged
@@ -101,16 +114,17 @@ function createGiteeAuth() {
   function logToGitee() {
     $q
       .dialog({
-        title: '跳转提示',
+        title: '登录提示',
         html: true,
         message: `
-            <div class="text-bold">你即将跳转至 Gitee 进行登录授权</div>
+            <div class="text-bold">你即将前往 Gitee 进行登录授权</div>
             <div class="text-red text-bold">空荧酒馆所属产品不会以 *任何理由* 要求用户使用米哈游通行证登录或授权，也无法以 *任何方式* 获取您的米哈游通行证的用户信息，敬请知晓</div>
           `,
         cancel: true,
         persistent: true,
       })
       .onOk(() => {
+        sessionStorage.setItem(giteeReturnPathKey, route.fullPath)
         if (isDev) {
           window.location.href
             = `${giteeAuthorizeUrl}?client_id=${devClientId}&redirect_uri=${devRedirectUrl}&response_type=code`
