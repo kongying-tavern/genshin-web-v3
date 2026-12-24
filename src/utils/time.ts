@@ -1,15 +1,19 @@
 // 统一时间工具（与客户端 Unity 侧方案对齐）
 // - 存储与比较一律使用 Unix 秒级时间戳（整数）
+// - 无时区信息的配置字符串与所有展示统一按北京时间（UTC+8，无夏令时）处理，
+//   消除查看者本机时区带来的差异
 // - 解析兼容三级策略：
 //   1) 纯数字识别为 Unix 秒/毫秒时间戳，以 1e11 为阈值区分；
 //   2) 固定格式优先匹配：ISO 8601 带时区、HTTP GMT 头（RFC 1123），正则识别后用
 //      Date.UTC 纯算术换算，全程不经引擎的日期字符串解析，不依赖本机区域/语言；
 //   3) 宽松兜底解析历史格式（yyyy/M/d、"YYYY-MM-DD HH:mm:ss"、MM/dd/yyyy，
-//      首段 >12 时按 dd/MM 解释），一律按本机时区解释。
-import { date } from 'quasar'
+//      首段 >12 时按 dd/MM 解释），一律按北京时间解释。
+// - 展示时区固定为北京时间 UTC+8，直接从 UTC 分量取年月日时分秒，不依赖本机时区与 Quasar 区域设置。
 
 // 秒/毫秒阈值：秒级时间戳到 5138 年也不会达到 1e11，毫秒级均远大于它
 const numericTsThreshold = 1e11
+// 北京时间相对 UTC 的固定偏移（秒）
+const beijingOffsetSec = 8 * 3600
 
 function _fromNumber(n: unknown) {
   if (typeof n !== 'number' || !Number.isFinite(n))
@@ -103,20 +107,20 @@ const looseFormatRes = [
   new RegExp(`^(\\d{1,2})/(\\d{1,2})/(\\d{4})${timePart}$`),
 ]
 
-function _buildLocalDate(y: number, mo: number, d: number, h = 0, mi = 0, s = 0) {
+function _buildBeijingDate(y: number, mo: number, d: number, h = 0, mi = 0, s = 0) {
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || s > 59) {
     return null
   }
-  const dt = new Date(y, mo - 1, d, h, mi, s)
-  return Number.isFinite(dt.getTime())
-    ? Math.floor(dt.getTime() / 1000)
+  const ms = Date.UTC(y, mo - 1, d, h, mi, s) - beijingOffsetSec * 1000
+  return Number.isFinite(ms)
+    ? Math.floor(ms / 1000)
     : null
 }
 
 function _tryParseLoose(text: string) {
   let m = looseFormatRes[0].exec(text)
   if (m) {
-    return _buildLocalDate(
+    return _buildBeijingDate(
       +m[1],
       +m[2],
       +m[3],
@@ -132,7 +136,7 @@ function _tryParseLoose(text: string) {
     if (mo > 12 && d <= 12) {
       [mo, d] = [d, mo] // 首段超出月份范围，按 dd/MM 解释
     }
-    return _buildLocalDate(
+    return _buildBeijingDate(
       +m[3],
       mo,
       d,
@@ -146,7 +150,7 @@ function _tryParseLoose(text: string) {
 
 /**
  * 任意输入 → Unix 秒级时间戳（整数）；无法识别返回 null。
- * 顺序：数字 → 固定格式（ISO/GMT，按自带时区）→ 宽松历史格式（本机时区）
+ * 顺序：数字 → 固定格式（ISO/GMT，按自带时区）→ 宽松历史格式（北京时间）
  */
 function toUnixSeconds(val: unknown) {
   if (val == null || val === '')
@@ -171,12 +175,32 @@ function toTimestampString(val: unknown) {
     : String(sec)
 }
 
-/** 展示用：任意输入 → 本地时间文本（唯一格式化出口） */
+/** 展示用：任意输入 → 北京时间文本（唯一格式化出口，不依赖本机时区） */
 function formatTimestamp(val: unknown, pattern = 'YYYY-MM-DD HH:mm:ss') {
   const sec = toUnixSeconds(val)
-  return sec == null
-    ? '未知时间'
-    : date.formatDate(new Date(sec * 1000), pattern)
+  if (sec == null) {
+    return '未知时间'
+  }
+  // 加上 8 小时后取 ISO 的 UTC 字段，即北京时间墙钟值，自带补零
+  const iso = new Date((sec + beijingOffsetSec) * 1000).toISOString()
+  const yyyy = iso.slice(0, 4)
+  const mo = iso.slice(5, 7)
+  const day = iso.slice(8, 10)
+  const hour = iso.slice(11, 13)
+  const min = iso.slice(14, 16)
+  const second = iso.slice(17, 19)
+  return pattern
+    .replace('YYYY', yyyy)
+    .replace('MM', mo)
+    .replace('M', String(+mo))
+    .replace('DD', day)
+    .replace('D', String(+day))
+    .replace('HH', hour)
+    .replace('H', String(+hour))
+    .replace('mm', min)
+    .replace('m', String(+min))
+    .replace('ss', second)
+    .replace('s', String(+second))
 }
 
 export {
