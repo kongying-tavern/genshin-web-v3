@@ -7,6 +7,23 @@ import '../vendor/leaflet_markercluster/leaflet.markercluster-src.js'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import '../vendor/leaflet_markercluster/MarkerCluster.Default.css'
 import 'leaflet.featuregroup.subgroup'
+
+// UMD 插件把成员挂到全局 window.L，Vite 将 CJS 版 Leaflet 转成 ESM 后，
+// 业务侧 import * as L 得到的是另一份包装对象，需把插件新增的顶层成员同步回来。
+const globalL = (window as unknown as { L?: Record<string, unknown> }).L
+if (globalL) {
+  for (const key of Object.keys(globalL)) {
+    if (!(key in L)) {
+      Object.defineProperty(L, key, {
+        value: globalL[key],
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
+    }
+  }
+}
+
 // type 取值：off 默认，on 选中态，none 无背景
 type IconOptions = L.DivIconOptions & Record<string, unknown>
 
