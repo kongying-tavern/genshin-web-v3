@@ -7,7 +7,7 @@ export function useSyncNotice() {
   const syncStore = useSyncStore()
 
   function showNotice() {
-    if (!syncStore.needsArchiveSync) {
+    if (!syncStore.isReceiver) {
       return
     }
     $q.dialog({
