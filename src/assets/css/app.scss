@@ -4,3 +4,8 @@
     font-family: HYWH;
     src: url(../font/zh-cn.woff);
 }
+
+// 项目以 1rem = 1px 缩放，Quasar 弹窗标题默认用 rem 会被压到不足 1px
+.q-dialog__title {
+    font-size: 24rem;
+}
