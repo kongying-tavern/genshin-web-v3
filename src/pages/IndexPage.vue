@@ -5,7 +5,7 @@ import { isOfficialClient } from 'src/shared/buildEnv'
 import { useMapViewStore } from 'src/stores/mapViewStore'
 import { usePopupStore } from 'src/stores/popupStore'
 import { useSaveStore } from 'src/stores/saveStore'
-import { computed, onScopeDispose, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
 import { useEasterEgg } from '../hooks/useEasterEgg'
@@ -13,6 +13,7 @@ import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useOverlayControl } from '../hooks/useOverlayControl'
 import { usePopupLayer } from '../hooks/usePopupLayer'
+import { useSyncNotice } from '../hooks/useSyncNotice'
 import LandscapeLayout from '../layouts/LandscapeLayout.vue'
 import PortraitLayout from '../layouts/PortraitLayout.vue'
 import { onTokenExpired } from '../service/api'
@@ -31,6 +32,7 @@ useGiteeAuth()
 const popupLayer = usePopupLayer()
 useMapBootstrap(mapDom)
 useOverlayControl()
+const { showNotice } = useSyncNotice()
 
 // 弹窗 DOM 由页面持有，同步给弹窗 hook 供 Leaflet 绑定
 watch(popupWindowRef, (el) => {
@@ -47,6 +49,10 @@ onScopeDispose(onTokenExpired(() => {
 onScopeDispose(onAppNotice(({ message, type, position }) => {
   createNotify(message, type, position)
 }))
+
+onMounted(() => {
+  showNotice()
+})
 </script>
 
 <template>
