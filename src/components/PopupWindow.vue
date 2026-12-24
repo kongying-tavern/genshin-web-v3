@@ -8,7 +8,11 @@ import { ref, watch } from 'vue'
 import { usePopupLayer } from '../hooks/usePopupLayer'
 import { useTts } from '../hooks/useTts'
 
-const tts = useTts()
+const {
+  isSupported: ttsIsSupported,
+  isPlaying: ttsIsPlaying,
+  speak: ttsSpeak,
+} = useTts()
 const popupStore = usePopupStore()
 const fullImgWindow = ref(false)
 const {
@@ -65,12 +69,12 @@ watch(() => popupStore.handleLayer, () => {
           @click="rythmAranaPlay(layerData.content)"
         />
         <q-avatar
-          v-if="tts.isSupported"
+          v-if="ttsIsSupported"
           class="sound_btn hover_active_btn"
-          :icon="tts.isPlaying ? 'mdi-volume-off' : 'mdi-volume-high'"
+          :icon="ttsIsPlaying ? 'mdi-volume-off' : 'mdi-volume-high'"
           font-size="30px"
           text-color="white"
-          @click="tts.speak(layerData.content)"
+          @click="ttsSpeak(layerData.content)"
         />
         <q-avatar
           v-if="layerData.videoPath != ''"
