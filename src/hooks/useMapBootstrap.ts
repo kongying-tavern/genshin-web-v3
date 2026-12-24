@@ -9,6 +9,7 @@ import { useMapStore } from 'src/stores/mapStore'
 import { useMapViewStore } from 'src/stores/mapViewStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
+import { setMapOpacity, setUndergroundOpacity } from 'src/utils/mapPane'
 import { drawMap } from 'src/utils/mapRenderer'
 import { emitAppNotice } from 'src/utils/notify'
 import { onMounted, onUnmounted, watch } from 'vue'
@@ -27,6 +28,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
   const popupStore = usePopupStore()
   const mapViewStore = useMapViewStore()
   let visitorTokenTimer: ReturnType<typeof setInterval> | undefined
+  let disposed = false
 
   // 在 router.push("/") 清掉 query 之前把参数交给定位控制器
   const urlTarget = useUrlTarget()
@@ -53,9 +55,9 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
       }
     }
 
-    if (mapViewStore.undergroundOpacity) {
-      mapLayer.undergroundOpacitySwitch()
-    }
+    // 新底图会重建 pane，按当前开关态重新应用点位样式
+    setMapOpacity(mapViewStore.opacityState)
+    setUndergroundOpacity(mapViewStore.undergroundOpacity)
     // 底图就绪后处理 URL 定位参数（内部保证只执行一次）
     urlTarget.apply()
   }
@@ -77,6 +79,9 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
       configStore.load(),
       areaStore.loadAreas(),
     ]).then(() => {
+      if (disposed) {
+        return
+      }
       const areaCode = areaStore.selectedChildArea?.code || ''
       const { redrawMap } = drawMap(
         configStore.tiles,
@@ -103,6 +108,7 @@ export function useMapBootstrap(mapDom: Readonly<ShallowRef<HTMLElement | null>>
   })
 
   onUnmounted(() => {
+    disposed = true
     if (visitorTokenTimer !== undefined) {
       clearInterval(visitorTokenTimer)
     }

@@ -13,6 +13,7 @@ import { queryItemLayerById } from 'src/service/baseRequest'
 import { map } from 'src/shared/mapState'
 import { useMapViewStore } from 'src/stores/mapViewStore'
 import { revealClusterMarker, revealMarkerWhenSettled } from 'src/utils/markerReveal'
+import { notifyRequestError } from 'src/utils/notify'
 import { onScopeDispose } from 'vue'
 import { useMapLayer } from './useMapLayer'
 
@@ -62,6 +63,7 @@ export function useUrlTarget() {
   let retry = 0
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let cancelReveal: (() => void) | undefined
+  let disposed = false
 
   function clearRetryTimer() {
     if (retryTimer !== undefined) {
@@ -71,6 +73,7 @@ export function useUrlTarget() {
   }
 
   onScopeDispose(() => {
+    disposed = true
     clearRetryTimer()
     cancelReveal?.()
   })
@@ -103,21 +106,21 @@ export function useUrlTarget() {
           mapViewStore.endTask()
           return
         }
-        loadMarkerAndFocus(marker, markerId)
+        void loadMarkerAndFocus(marker, markerId).catch(notifyRequestError)
       }, () => mapViewStore.endTask())
   }
 
   // 加载点位所属物品图层，定位到目标点位并打开弹窗
-  function loadMarkerAndFocus(marker: MarkerInfo, focusId: number) {
+  async function loadMarkerAndFocus(marker: MarkerInfo, focusId: number) {
     const itemInfo: MarkerItem = (marker.itemList || [])[0] ?? { itemId: 0 }
     const item: ItemRecord = {
       id: itemInfo.itemId,
       name: '',
       iconId: itemInfo.iconId,
     }
-    void mapLayer.loadItemLayerGroup(item).then((layerGroup) => {
-      mapViewStore.endTask()
-      if (!layerGroup) {
+    try {
+      const layerGroup = await mapLayer.loadItemLayerGroup(item)
+      if (disposed || !layerGroup) {
         return
       }
       const matched: ClusterMarker[] = []
@@ -135,8 +138,8 @@ export function useUrlTarget() {
         const latLng: [number, number] = [pos[0] ?? 0, pos[1] ?? 0]
 
         // 聚合状态下 marker 未真正挂到地图上，openPopup 不触发 popupopen，
-        // 详情面板就一直隐藏。这里不依赖 zoomToShowLayer 的回调——在本项目
-        // 改造过的 markercluster 上它不会触发——而是等 flyTo 静止后展开聚合簇。
+        // 详情面板就一直隐藏。这里不依赖 zoomToShowLayer 的回调，在本项目
+        // 改造过的 markercluster 上它不会触发，而是等 flyTo 静止后展开聚合簇。
         function reveal() {
           if (!map.value || target._popup?.isOpen()) {
             return
@@ -159,7 +162,10 @@ export function useUrlTarget() {
           reveal()
         }
       }
-    }, () => mapViewStore.endTask())
+    }
+    finally {
+      mapViewStore.endTask()
+    }
   }
 
   /**
