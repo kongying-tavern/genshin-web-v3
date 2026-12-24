@@ -5,7 +5,7 @@ import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
-import { emitAppNotice } from 'src/utils/notify'
+import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -55,7 +55,7 @@ function createGiteeAuth() {
   function obtainToken(request: ReturnType<typeof getGiteeToken>) {
     void request.then(persistToken, () => {
       emitAppNotice('登录凭证获取失败，请稍后重试', 'negative')
-    })
+    }).catch(notifyRequestError)
   }
 
   onMounted(() => {

@@ -68,7 +68,13 @@ function ensureVisitorToken() {
   }
   return questRequest().then((res) => {
     const response = res as { data?: VisitorData } | undefined
-    setUserData(response?.data || {})
+    try {
+      setUserData(response?.data || {})
+    }
+    catch (error) {
+      // 本地存储写入失败不应阻塞路由放行
+      notifyRequestError(error)
+    }
   })
 }
 
