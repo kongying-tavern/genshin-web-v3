@@ -23,10 +23,13 @@ const envPaths = [
   path.resolve(__dirname, './.env'),
 ]
 
+// 从高优先级到低优先级逐层合并，高优先级同名项覆盖低优先级
 for (const envPath of envPaths) {
   if (fs.existsSync(envPath)) {
-    env = dotenv.config({ path: envPath }).parsed
-    break
+    env = {
+      ...dotenv.config({ path: envPath }).parsed,
+      ...env,
+    }
   }
 }
 
