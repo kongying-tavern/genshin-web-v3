@@ -1,5 +1,6 @@
 <!-- 地图左下侧开关组，横竖屏布局共用 -->
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { useMapLayer } from '../hooks/useMapLayer'
 import { useMapViewStore } from '../stores/mapViewStore'
 
@@ -8,7 +9,7 @@ const {
   opacityState,
   undergroundOpacity,
   undergroundShow,
-} = useMapViewStore()
+} = storeToRefs(useMapViewStore())
 const {
   teleportSwitch,
   opacitySwitch,

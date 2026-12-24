@@ -1,5 +1,6 @@
 <!-- 地图主页 -->
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { useQuasar } from 'quasar'
 import { isOfficialClient } from 'src/shared/buildEnv'
 import { useMapViewStore } from 'src/stores/mapViewStore'
@@ -43,7 +44,7 @@ watch(popupWindowRef, (el) => {
   popupLayer.popupWindowDom = el
 }, { immediate: true })
 
-const { loading } = useMapViewStore()
+const { loading } = storeToRefs(useMapViewStore())
 
 // 凭证过期与业务提示都由 UI 层统一展示，store 与请求层只发出信号
 onScopeDispose(onTokenExpired(() => {

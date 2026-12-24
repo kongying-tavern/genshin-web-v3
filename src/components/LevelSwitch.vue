@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { useOverlayStore } from 'src/stores/overlayStore'
 
+const overlayStore = useOverlayStore()
 const {
   overlayVisible,
   overlayIcon,
@@ -10,8 +12,8 @@ const {
   overlayAreaTab,
   overlaySelections,
   overlaySelectionCounts,
-  initGroup,
-} = useOverlayStore()
+} = storeToRefs(overlayStore)
+const { initGroup } = overlayStore
 </script>
 
 <template>
