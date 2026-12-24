@@ -5,6 +5,7 @@ import {
   getMarkedCount,
   getMarkedLayers,
   initMarkedStorage,
+  mergeMarkedLayers,
   setMarkedCount,
   setMarkedLayers,
 } from 'src/utils/storage'
@@ -51,6 +52,15 @@ export const useMarkStore = defineStore('mark', () => {
       .filter(id => Number.isFinite(id))
     markedIds.value = Array.from(new Set(normalized))
     setMarkedLayers(markedIds.value)
+  }
+
+  /** 合入外部点位存档并同步响应式状态，返回新增数量。 */
+  function mergeMarkedIds(ids: MarkedLayerId[]): number {
+    const added = mergeMarkedLayers(ids)
+    if (added > 0) {
+      markedIds.value = getMarkedLayers()
+    }
+    return added
   }
 
   /** 上传存档使用字符串形式的标记 id。 */
@@ -122,6 +132,7 @@ export const useMarkStore = defineStore('mark', () => {
     isMarked,
     toggleMark,
     applySaveContent,
+    mergeMarkedIds,
     getMarkedIdStrings,
     adjustLayerCount,
     resetLayerCount,

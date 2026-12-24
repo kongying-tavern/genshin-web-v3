@@ -73,9 +73,49 @@ export function setMarkedLayers(ids: MarkedLayerId[]): void {
   writeJson(markedLayersKey, ids)
 }
 
+/** 合并点位 id 到本地标记集合，保留已有标记并返回新增数量。 */
+export function mergeMarkedLayers(incoming: MarkedLayerId[]): number {
+  const merged = getMarkedLayers().slice()
+  let added = 0
+  for (const id of incoming) {
+    if (!merged.some(item => item == id)) {
+      merged.push(id)
+      added += 1
+    }
+  }
+  if (added > 0) {
+    setMarkedLayers(merged)
+  }
+  return added
+}
+
 /** 标记时间层的原始内容，供云端存档上传时原样序列化。 */
 export function getMarkedTimeLayers(): unknown {
   return readJson(markedTimeLayersKey, {})
+}
+
+export function setMarkedTimeLayers(value: unknown): void {
+  writeJson(markedTimeLayersKey, value)
+}
+
+/** 合并标记时间层，仅补齐缺失的键，不覆盖已有时间记录。 */
+export function mergeMarkedTimeLayers(incoming: Record<string, unknown>): boolean {
+  const current = getMarkedTimeLayers()
+  let base: Record<string, unknown> = {}
+  if (current && typeof current === 'object' && !Array.isArray(current)) {
+    base = current as Record<string, unknown>
+  }
+  let changed = false
+  for (const [key, value] of Object.entries(incoming)) {
+    if (!(key in base)) {
+      base[key] = value
+      changed = true
+    }
+  }
+  if (changed) {
+    setMarkedTimeLayers(base)
+  }
+  return changed
 }
 
 export function getMarkedCount(): MarkedCountEntry[] {
