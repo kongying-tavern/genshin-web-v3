@@ -75,10 +75,13 @@ export const useMapStore = defineStore('map', () => {
   // 按地区加载物品列表，依赖分类列表先就绪；同一地区复用同一个 promise
   let areaItemsPromise: Promise<void> | null = null
   let loadedAreaId: number | null = null
+  let areaItemsSeq = 0
   function loadAreaItems(areaId: number) {
     if (areaItemsPromise && loadedAreaId === areaId) {
       return areaItemsPromise
     }
+    // 快速切换地区时只允许最后一次请求写入，避免先发后到覆盖当前地区数据
+    const seq = ++areaItemsSeq
     const request = loadCatalog().then(() =>
       queryItemList({
         typeIdList: [],
@@ -87,6 +90,9 @@ export const useMapStore = defineStore('map', () => {
         size: 9999,
         sort: ['sortIndex-'],
       }).then((res) => {
+        if (seq !== areaItemsSeq) {
+          return
+        }
         const teleports: ItemRecord[] = []
         for (const i of typeList.value) {
           if (i.id != 9) {
@@ -112,7 +118,7 @@ export const useMapStore = defineStore('map', () => {
     )
     const wrapped = request.catch((error) => {
       // 仅清理当前缓存，避免并发切换地区时误清后一次请求
-      if (areaItemsPromise === wrapped) {
+      if (seq === areaItemsSeq && areaItemsPromise === wrapped) {
         areaItemsPromise = null
         loadedAreaId = null
       }
