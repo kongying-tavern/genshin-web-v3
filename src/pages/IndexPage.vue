@@ -10,6 +10,7 @@ import PopupWindow from '../components/PopupWindow.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
 import { useEasterEgg } from '../hooks/useEasterEgg'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
+import { useMaintenanceNotice } from '../hooks/useMaintenanceNotice'
 import { useMapBootstrap } from '../hooks/useMapBootstrap'
 import { useOverlayControl } from '../hooks/useOverlayControl'
 import { usePopupLayer } from '../hooks/usePopupLayer'
@@ -32,7 +33,8 @@ useGiteeAuth()
 const popupLayer = usePopupLayer()
 useMapBootstrap(mapDom)
 useOverlayControl()
-const { showNotice } = useSyncNotice()
+const { showNotice: showSyncNotice } = useSyncNotice()
+const { showNotice: showMaintenanceNotice } = useMaintenanceNotice()
 
 // 弹窗 DOM 由页面持有，同步给弹窗 hook 供 Leaflet 绑定
 watch(popupWindowRef, (el) => {
@@ -51,7 +53,8 @@ onScopeDispose(onAppNotice(({ message, type, position }) => {
 }))
 
 onMounted(() => {
-  showNotice()
+  showSyncNotice()
+  showMaintenanceNotice()
 })
 </script>
 
