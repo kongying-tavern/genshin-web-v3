@@ -33,9 +33,15 @@ export type MarkedCountEntry = [number, number]
 
 function readJson<T>(key: string, fallback: T): T {
   const raw = localStorage.getItem(key)
-  return raw == null
-    ? fallback
-    : JSON.parse(raw) as T
+  if (raw == null) {
+    return fallback
+  }
+  try {
+    return JSON.parse(raw) as T
+  }
+  catch {
+    return fallback
+  }
 }
 
 function writeJson(key: string, value: unknown): void {
@@ -57,7 +63,10 @@ export function initMarkedStorage(): void {
 
 /** 已完成（标记）点位的本地存储读取。 */
 export function getMarkedLayers(): MarkedLayerId[] {
-  return readJson(markedLayersKey, [])
+  const value = readJson<unknown>(markedLayersKey, [])
+  return Array.isArray(value)
+    ? value as MarkedLayerId[]
+    : []
 }
 
 export function setMarkedLayers(ids: MarkedLayerId[]): void {
@@ -70,7 +79,10 @@ export function getMarkedTimeLayers(): unknown {
 }
 
 export function getMarkedCount(): MarkedCountEntry[] {
-  return readJson(markedCountKey, [])
+  const value = readJson<unknown>(markedCountKey, [])
+  return Array.isArray(value)
+    ? value as MarkedCountEntry[]
+    : []
 }
 
 export function setMarkedCount(entries: MarkedCountEntry[]): void {

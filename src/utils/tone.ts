@@ -103,6 +103,10 @@ export function tonePlay(noteList: ToneNote[] = [], bpm = 60) {
 
   osc?.connect(gainNode)
   gainNode?.connect(context?.destination)
+  // 播放结束后释放 AudioContext，避免连续触发曲调耗尽浏览器活跃上下文上限
+  osc.onended = () => {
+    void context.close()
+  }
   osc?.start()
   osc?.stop(timeline)
 }

@@ -20,6 +20,9 @@ export function useTts() {
     player.onend = () => {
       isPlaying.value = false
     }
+    player.onerror = () => {
+      isPlaying.value = false
+    }
   }
 
   function speak(text = '') {
