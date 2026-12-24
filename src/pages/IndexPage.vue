@@ -8,6 +8,7 @@ import { useSaveStore } from 'src/stores/saveStore'
 import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
+import { useArchiveSync } from '../hooks/useArchiveSync'
 import { useEasterEgg } from '../hooks/useEasterEgg'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMaintenanceNotice } from '../hooks/useMaintenanceNotice'
@@ -28,6 +29,7 @@ const popupWindowRef = useTemplateRef<HTMLElement>('popupWindowDom')
 const isLandscape = computed(() => $q.screen.width > 850)
 
 // 常驻层只触发一次加载与事件注册，布局切换不重复执行
+useArchiveSync()
 useEasterEgg()
 useGiteeAuth()
 const popupLayer = usePopupLayer()
