@@ -77,7 +77,7 @@ export function useOverlayControl() {
           [mapBounds.value[0][0], mapBounds.value[0][1]],
           [mapBounds.value[1][0], mapBounds.value[0][1]],
           [mapBounds.value[1][0], mapBounds.value[1][1]],
-          [mapBounds.value[0][1], mapBounds.value[1][1]],
+          [mapBounds.value[0][0], mapBounds.value[1][1]],
         ],
       ],
       {

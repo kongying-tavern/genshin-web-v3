@@ -16,6 +16,7 @@ import {
   subGroupRegister,
 } from 'src/utils/mapLayer'
 import { setMapOpacity, setUndergroundOpacity } from 'src/utils/mapPane'
+import { notifyRequestError } from 'src/utils/notify'
 import { usePopupLayer } from './usePopupLayer'
 
 function createMapLayer() {
@@ -125,9 +126,8 @@ function createMapLayer() {
       layerGroup = layerGroupRegister(true, res.data.data, iconUrl)
     }
     bindPopupAndMarks(layerGroup)
-    if (!isChest) {
-      map.value?.addLayer(layerGroup)
-    }
+    // subGroup 需 addTo(map) 才会把子点位注入聚合父组，宝箱与非宝箱一致处理
+    map.value?.addLayer(layerGroup)
     mapLayerMap.value.set(item.id, layerGroup)
     return layerGroup
   }
@@ -135,7 +135,7 @@ function createMapLayer() {
   // 切换点位的显隐
   function switchLayerGroup(value: ChangeItem) {
     if (value.type == 1) {
-      void loadItemLayerGroup(value.item)
+      void loadItemLayerGroup(value.item).catch(notifyRequestError)
     }
     else {
       const layerGroup = mapLayerMap.value.get(value.item.id)
@@ -222,7 +222,7 @@ function createMapLayer() {
         }
       }, () => {
         endRequest(requestKey, seq, false)
-      })
+      }).catch(notifyRequestError)
     }
     else {
       if (teleportGroup) {
