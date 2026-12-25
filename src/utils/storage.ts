@@ -18,10 +18,12 @@ export function removeStorage(name: string): void {
   localStorage.removeItem(name)
 }
 
-export function setCookies(name: string, value: string | boolean, expires: number): void {
-  Cookies.set(name, String(value), {
-    expires: `${expires}s`,
-  })
+export function setCookies(name: string, value: string | boolean, expires: number, domain?: string): void {
+  const options: { expires: string, domain?: string } = { expires: `${expires}s` }
+  if (domain) {
+    options.domain = domain
+  }
+  Cookies.set(name, String(value), options)
 }
 
 export function getCookies(name: string): string | null {
