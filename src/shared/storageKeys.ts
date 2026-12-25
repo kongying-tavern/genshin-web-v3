@@ -16,6 +16,8 @@ export const giteeClientIdKey = '_yuanshenmap_client_id'
 export const giteeReturnPathKey = '_gitee_return_path'
 export const giteeReturnOriginKey = '_gitee_return_origin'
 export const giteeCurrentClientKey = 'currentClient'
+export const giteeCookieDomainKey = '_gitee_cookie_domain'
+export const giteeSharedAuthKey = '_gitee_shared_auth'
 
 // 存档
 export const saveIdKey = '_yuanshenmap_saveid'

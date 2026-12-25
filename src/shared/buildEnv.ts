@@ -1,3 +1,5 @@
+import { siteUrl } from './siteUrls'
+
 /** 构建与运行环境标志。 */
 export const isToyBuild = process.env.TOY_BUILD === 'true'
 export const isDev = import.meta.env.DEV
@@ -23,6 +25,17 @@ export const legacySite = siteOrigin(import.meta.env.VITE_LEGACY_SITE)
 export const newSite = siteOrigin(import.meta.env.VITE_NEW_SITE)
 export const newSiteUrl = newSite
 export const maintenanceEnd = (import.meta.env.VITE_MAINTENANCE_END || '').trim() || undefined
+
+/** 共享 Cookie 域，不带协议；未配置时回退官网主域。 */
+function cookieDomainName(value?: string): string | undefined {
+  const text = (value || '').trim().replace(/^\.+/, '').toLowerCase()
+  return /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(text)
+    ? text
+    : undefined
+}
+
+export const cookieDomain = cookieDomainName(import.meta.env.VITE_COOKIE_DOMAIN)
+  ?? new URL(siteUrl).hostname
 
 /** 是否为官方客户端环境（FusionWeb 内核视为非官方）。 */
 export const isOfficialClient = (() => {
