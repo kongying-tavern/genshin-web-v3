@@ -1,4 +1,5 @@
 import { Cookies } from 'quasar'
+import { cookieDomain } from 'src/shared/buildEnv'
 import {
   markedCountKey,
   markedLayersKey,
@@ -28,6 +29,23 @@ export function setCookies(name: string, value: string | boolean, expires: numbe
 
 export function getCookies(name: string): string | null {
   return Cookies.get(name)
+}
+
+/** 官网中转页与地图站共享 Cookie 的域，仅当前主机属于共享域时返回。 */
+export function sharedCookieDomain(): string | undefined {
+  const host = window.location.hostname
+  return host === cookieDomain || host.endsWith(`.${cookieDomain}`)
+    ? `.${cookieDomain}`
+    : undefined
+}
+
+/** 删除 Cookie，支持传入与写入时一致的 domain。 */
+export function removeCookies(name: string, domain?: string): void {
+  const options: { expires: number, path: string, domain?: string } = { expires: -1, path: '/' }
+  if (domain) {
+    options.domain = domain
+  }
+  Cookies.remove(name, options)
 }
 
 export type MarkedLayerId = number | string
