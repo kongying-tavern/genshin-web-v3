@@ -91,6 +91,10 @@ import {
   get_Cookies,
   get_Storage,
   create_notify,
+  shared_cookie_domain_name,
+  shared_cookie_domain,
+  consume_shared_auth,
+  clear_stale_login,
 } from "../api/common";
 import { client_list } from "../api/client";
 import { opNonOfficialMsgShow } from "../api/operation";
@@ -195,27 +199,37 @@ export default {
           }
         });
     },
+    //保存 Gitee 令牌并打开存档窗口
+    persist_gitee_token(res) {
+      set_Storage("_gitee_access_token", res.data.access_token);
+      set_Cookies("_gitee_access_expires", true, res.data.expires_in);
+      set_Storage("_gitee_refresh_token", res.data.refresh_token);
+      this.save_window = true;
+    },
     //检查登录状态：如果无code便请求code，如果有code则检查有无access_token，如果有access_token则检查其是否过期
     check_log_state() {
       if (this.is_logged) {
         if (get_Storage("_gitee_access_token") != undefined) {
           if (get_Cookies("_gitee_access_expires") == null) {
-            refresh_gitee_token().then((res) => {
-              set_Storage("_gitee_access_token", res.data.access_token);
-              set_Cookies("_gitee_access_expires", true, res.data.expires_in);
-              set_Storage("_gitee_refresh_token", res.data.refresh_token);
-              this.save_window = true;
-            });
+            refresh_gitee_token()
+              .then((res) => this.persist_gitee_token(res))
+              .catch(() => {
+                clear_stale_login();
+                create_notify("登录凭证获取失败，请稍后重试", "negative");
+              });
           } else {
             this.save_window = true;
           }
+        } else if (process.env.DEV) {
+          get_gitee_token()
+            .then((res) => this.persist_gitee_token(res))
+            .catch(() => {
+              clear_stale_login();
+              create_notify("登录凭证获取失败，请稍后重试", "negative");
+            });
         } else {
-          get_gitee_token().then((res) => {
-            set_Storage("_gitee_access_token", res.data.access_token);
-            set_Cookies("_gitee_access_expires", true, res.data.expires_in);
-            set_Storage("_gitee_refresh_token", res.data.refresh_token);
-            this.save_window = true;
-          });
+          clear_stale_login();
+          this.log_to_gitee();
         }
       } else {
         this.log_to_gitee();
@@ -239,9 +253,31 @@ export default {
             window.location.href =
               "https://gitee.com/oauth/authorize?client_id=277ea02bae5fce96d432b7609ba03266482c00ef2d99639c71f5d3389ff01228&redirect_uri=http://localhost:9000/&response_type=code";
           } else {
-            let randomnum = Math.floor(Math.random() * 200);
+            let randomnum = Math.floor(Math.random() * client_list.length);
             let client_id = client_list[randomnum][0];
+            let client_secret = client_list[randomnum][1];
+            let domain = shared_cookie_domain();
             localStorage.setItem("_yuanshenmap_client_id", randomnum);
+            if (domain) {
+              set_Cookies(
+                "_gitee_return_origin",
+                window.location.origin,
+                86400,
+                domain,
+              );
+              set_Cookies(
+                "currentClient",
+                `${client_id},${client_secret}`,
+                86400,
+                domain,
+              );
+              set_Cookies(
+                "_gitee_cookie_domain",
+                shared_cookie_domain_name(),
+                86400,
+                domain,
+              );
+            }
             window.location.href = `https://gitee.com/oauth/authorize?client_id=${client_id}&redirect_uri=https://yuanshen.site/login.html&response_type=code`;
           }
         });
@@ -298,23 +334,35 @@ export default {
     },
   },
   mounted() {
-    //回调时，记录用户的code
-    if (this.$route.query.code != undefined) {
-      set_Storage("_gitee_usercode", this.$route.query.code);
+    //优先读取中转页写入的短时共享凭证，避免二次兑换已失效的 code
+    consume_shared_auth();
+    if (this.$route.query.login_error != undefined) {
+      clear_stale_login();
+      create_notify("登录授权失败，请重试", "negative");
       this.$router.push("/");
+    } else {
+      //回调时，记录用户的code
+      if (this.$route.query.code != undefined) {
+        set_Storage("_gitee_usercode", this.$route.query.code);
+        this.$router.push("/");
+      }
+      if (
+        get_Storage("_gitee_usercode") != undefined &&
+        get_Storage("_gitee_access_token") == null
+      ) {
+        if (process.env.DEV && this.$route.query.code != undefined) {
+          get_gitee_token()
+            .then((res) => this.persist_gitee_token(res))
+            .catch(() => {
+              clear_stale_login();
+              create_notify("登录凭证获取失败，请稍后重试", "negative");
+            });
+        } else {
+          clear_stale_login();
+        }
+      }
     }
     this.saveid = localStorage.getItem("_yuanshenmap_saveid");
-    if (
-      get_Storage("_gitee_usercode") != undefined &&
-      get_Storage("_gitee_access_token") == null
-    ) {
-      get_gitee_token().then((res) => {
-        set_Storage("_gitee_access_token", res.data.access_token);
-        set_Cookies("_gitee_access_expires", true, res.data.expires_in);
-        set_Storage("_gitee_refresh_token", res.data.refresh_token);
-        this.save_window = true;
-      });
-    }
 
     this.$nextTick(() => {
       opNonOfficialMsgShow();
@@ -325,7 +373,10 @@ export default {
     //https://pinia.web3doc.top/cookbook/options-api.html
     ...mapStores(useCounterStore),
     is_logged() {
-      return get_Storage("_gitee_usercode") != undefined;
+      return (
+        get_Storage("_gitee_usercode") != undefined ||
+        get_Storage("_gitee_access_token") != undefined
+      );
     },
     is_desktop() {
       return !!this.$q.platform.is.desktop;
