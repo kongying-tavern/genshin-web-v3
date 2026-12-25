@@ -100,6 +100,12 @@ function clear_stale_login() {
   localStorage.removeItem("_gitee_access_token");
   localStorage.removeItem("_gitee_refresh_token");
   Cookies.remove("_gitee_access_expires");
+  const options = { path: "/" };
+  const domain = shared_cookie_domain();
+  if (domain) {
+    options.domain = domain;
+  }
+  Cookies.remove("_gitee_shared_auth", options);
 }
 export {
   create_notify,
