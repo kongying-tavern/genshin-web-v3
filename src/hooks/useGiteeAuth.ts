@@ -6,7 +6,7 @@ import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
-import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
+import { getCookies, getStorage, removeStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCookieDomainKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeSharedAuthKey, giteeUserCodeKey } from '../shared/storageKeys'
@@ -89,14 +89,22 @@ function createGiteeAuth() {
     initSaves()
   }
 
+  /** 清理失效的登录态，避免残留 code 让登录按钮反复尝试过期授权。 */
+  function clearStaleLogin() {
+    removeStorage(giteeUserCodeKey)
+    authStore.isLogged = false
+  }
+
   function obtainToken(request: ReturnType<typeof getGiteeToken>) {
     void request.then(persistToken, () => {
+      clearStaleLogin()
       emitAppNotice('登录凭证获取失败，请稍后重试', 'negative')
     }).catch(notifyRequestError)
   }
 
   onMounted(() => {
     if (route.query.login_error != undefined) {
+      clearStaleLogin()
       emitAppNotice('登录授权失败，请重试', 'negative')
       router.replace(consumeReturnPath() ?? '/')
       return
@@ -115,11 +123,13 @@ function createGiteeAuth() {
     else {
       sessionStorage.removeItem(giteeReturnPathKey)
     }
-    if (
-      authStore.isLogged
-      && getStorage(giteeAccessTokenKey) == null
-    ) {
-      obtainToken(getGiteeToken())
+    if (authStore.isLogged && getStorage(giteeAccessTokenKey) == null) {
+      if (typeof code === 'string') {
+        obtainToken(getGiteeToken())
+      }
+      else {
+        clearStaleLogin()
+      }
     }
     else if (authStore.isLogged) {
       initSaves()
