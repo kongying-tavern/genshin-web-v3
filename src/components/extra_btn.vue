@@ -94,6 +94,8 @@ import {
   shared_cookie_domain_name,
   shared_cookie_domain,
   consume_shared_auth,
+  ensure_login_session,
+  check_login_session,
   clear_stale_login,
 } from "../api/common";
 import { client_list } from "../api/client";
@@ -206,15 +208,22 @@ export default {
         get_Storage("_gitee_usercode") != undefined ||
         get_Storage("_gitee_access_token") != undefined;
     },
+    //校验共享会话标记并同步响应式登录态
+    check_login_session() {
+      check_login_session();
+      this.sync_logged_state();
+    },
     //保存 Gitee 令牌并打开存档窗口
     persist_gitee_token(res) {
       set_Storage("_gitee_access_token", res.data.access_token);
       set_Cookies("_gitee_access_expires", true, res.data.expires_in);
       set_Storage("_gitee_refresh_token", res.data.refresh_token);
+      ensure_login_session();
       this.save_window = true;
     },
     //检查登录状态：如果无code便请求code，如果有code则检查有无access_token，如果有access_token则检查其是否过期
     check_log_state() {
+      this.check_login_session();
       if (this.is_logged) {
         if (get_Storage("_gitee_access_token") != undefined) {
           if (get_Cookies("_gitee_access_expires") == null) {
@@ -372,7 +381,7 @@ export default {
         }
       }
     }
-    this.sync_logged_state();
+    this.check_login_session();
     this.saveid = localStorage.getItem("_yuanshenmap_saveid");
 
     this.$nextTick(() => {
