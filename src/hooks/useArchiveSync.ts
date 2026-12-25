@@ -103,6 +103,7 @@ function createArchiveSync() {
     schedule(broadcastArchive)
   }
 
+  /** 仅合并本地 localStorage 标记，不触发 Gitee 存档读写；远程推送由网页版存档流程自行负责。 */
   function applyArchive(payload: ArchiveSyncPayload) {
     const added = markStore.mergeMarkedIds(payload.markedLayers)
     mergeMarkedTimeLayers(payload.markedTimeLayers)

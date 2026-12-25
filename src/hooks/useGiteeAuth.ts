@@ -54,14 +54,6 @@ function createGiteeAuth() {
   const authStore = useAuthStore()
   const saveStore = useSaveStore()
 
-  function initSaves() {
-    void saveStore.loadSaves()
-      .then(() => saveStore.syncLocalSaveOnStartup())
-      .catch(() => {
-        emitAppNotice('存档列表加载失败，请稍后重试', 'negative')
-      })
-  }
-
   /** 读取中转页写入的短时共享凭证，供一分钟内新开页面与嵌入 iframe 自动登录。 */
   function consumeSharedAuth(): boolean {
     const raw = getCookies(giteeSharedAuthKey)
@@ -76,7 +68,6 @@ function createGiteeAuth() {
     setStorage(giteeAccessTokenKey, parts[0])
     setCookies(giteeAccessExpiresKey, true, expiresIn)
     setStorage(giteeRefreshTokenKey, parts[1])
-    saveStore.saveWindow = true
     authStore.isLogged = true
     return true
   }
@@ -86,7 +77,6 @@ function createGiteeAuth() {
     setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
     setStorage(giteeRefreshTokenKey, res.data.refresh_token)
     saveStore.saveWindow = true
-    initSaves()
   }
 
   /** 清理失效的登录态，避免残留 code 让登录按钮反复尝试过期授权。 */
@@ -130,9 +120,6 @@ function createGiteeAuth() {
       else {
         clearStaleLogin()
       }
-    }
-    else if (authStore.isLogged) {
-      initSaves()
     }
   })
 
