@@ -141,6 +141,9 @@ function createArchiveSync() {
     frame.src = origin
     frame.title = '旧站点存档同步'
     frame.setAttribute('aria-hidden', 'true')
+    // 禁止隐藏 iframe 参与焦点与交互，避免旧站点加载或弹窗抢占地图键盘焦点
+    frame.tabIndex = -1
+    frame.inert = true
     frame.style.position = 'absolute'
     frame.style.left = '-9999px'
     frame.style.width = '1px'
