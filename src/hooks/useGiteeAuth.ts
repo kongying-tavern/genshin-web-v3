@@ -3,13 +3,14 @@ import { getGiteeToken, refreshGiteeToken } from 'src/service/giteeRequest'
 import { isDev } from 'src/shared/buildEnv'
 import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
+import { siteUrl } from 'src/shared/siteUrls'
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeRefreshTokenKey, giteeReturnPathKey, giteeUserCodeKey } from '../shared/storageKeys'
+import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeUserCodeKey } from '../shared/storageKeys'
 
 let instance: ReturnType<typeof createGiteeAuth> | null = null
 
@@ -37,6 +38,15 @@ function consumeReturnPath(): string | null {
     return null
   }
   return raw
+}
+
+/** 官网中转页与地图站共享 Cookie 的域，仅同主域时返回。 */
+function sharedCookieDomain(): string | undefined {
+  const siteHost = new URL(siteUrl).hostname
+  const host = window.location.hostname
+  return host === siteHost || host.endsWith(`.${siteHost}`)
+    ? `.${siteHost}`
+    : undefined
 }
 
 function createGiteeAuth() {
@@ -69,6 +79,11 @@ function createGiteeAuth() {
   }
 
   onMounted(() => {
+    if (route.query.login_error != undefined) {
+      emitAppNotice('登录授权失败，请重试', 'negative')
+      router.replace(consumeReturnPath() ?? '/')
+      return
+    }
     // 回调时记录用户的 code
     const code = route.query.code
     if (typeof code === 'string') {
@@ -131,8 +146,11 @@ function createGiteeAuth() {
         }
         else {
           const randomNum = Math.floor(Math.random() * clientList.length)
-          const clientId = clientList[randomNum][0]
+          const [clientId, clientSecret] = clientList[randomNum]
+          const cookieDomain = sharedCookieDomain()
           setStorage(giteeClientIdKey, String(randomNum))
+          setCookies(giteeReturnOriginKey, window.location.origin, 86400, cookieDomain)
+          setCookies(giteeCurrentClientKey, `${clientId},${clientSecret}`, 86400, cookieDomain)
           window.location.href = `${giteeAuthorizeUrl}?client_id=${clientId}&redirect_uri=${loginRedirectUrl}&response_type=code`
         }
       })

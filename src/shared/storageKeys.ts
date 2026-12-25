@@ -14,6 +14,8 @@ export const giteeRefreshTokenKey = '_gitee_refresh_token'
 export const giteeAccessExpiresKey = '_gitee_access_expires'
 export const giteeClientIdKey = '_yuanshenmap_client_id'
 export const giteeReturnPathKey = '_gitee_return_path'
+export const giteeReturnOriginKey = '_gitee_return_origin'
+export const giteeCurrentClientKey = 'currentClient'
 
 // 存档
 export const saveIdKey = '_yuanshenmap_saveid'
