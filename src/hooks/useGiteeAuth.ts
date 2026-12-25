@@ -6,7 +6,7 @@ import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
-import { getCookies, getStorage, removeCookies, setCookies, setStorage } from 'src/utils/storage'
+import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCookieDomainKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeSharedAuthKey, giteeUserCodeKey } from '../shared/storageKeys'
@@ -62,7 +62,7 @@ function createGiteeAuth() {
       })
   }
 
-  /** 读取并清理中转页写入的短时共享凭证，供嵌入 iframe 等新开页面自动登录。 */
+  /** 读取中转页写入的短时共享凭证，供一分钟内新开页面与嵌入 iframe 自动登录。 */
   function consumeSharedAuth(): boolean {
     const raw = getCookies(giteeSharedAuthKey)
     if (!raw) {
@@ -73,7 +73,6 @@ function createGiteeAuth() {
     if (parts.length !== 3 || !parts[0] || !parts[1] || !Number.isFinite(expiresIn) || expiresIn <= 0) {
       return false
     }
-    removeCookies(giteeSharedAuthKey, sharedCookieDomain())
     setStorage(giteeAccessTokenKey, parts[0])
     setCookies(giteeAccessExpiresKey, true, expiresIn)
     setStorage(giteeRefreshTokenKey, parts[1])

@@ -30,14 +30,6 @@ export function getCookies(name: string): string | null {
   return Cookies.get(name)
 }
 
-export function removeCookies(name: string, domain?: string): void {
-  const options: { expires: number, domain?: string } = { expires: -1 }
-  if (domain) {
-    options.domain = domain
-  }
-  Cookies.remove(name, options)
-}
-
 export type MarkedLayerId = number | string
 export type MarkedCountEntry = [number, number]
 
