@@ -110,6 +110,7 @@ export default {
       loading: false,
       add_item: null,
       save_marked: false,
+      is_logged: false,
     };
   },
   components: {
@@ -199,6 +200,12 @@ export default {
           }
         });
     },
+    //同步登录态，localStorage 非响应式，不能在 computed 中直接读取
+    sync_logged_state() {
+      this.is_logged =
+        get_Storage("_gitee_usercode") != undefined ||
+        get_Storage("_gitee_access_token") != undefined;
+    },
     //保存 Gitee 令牌并打开存档窗口
     persist_gitee_token(res) {
       set_Storage("_gitee_access_token", res.data.access_token);
@@ -215,6 +222,7 @@ export default {
               .then((res) => this.persist_gitee_token(res))
               .catch(() => {
                 clear_stale_login();
+                this.sync_logged_state();
                 create_notify("登录凭证获取失败，请稍后重试", "negative");
               });
           } else {
@@ -225,10 +233,12 @@ export default {
             .then((res) => this.persist_gitee_token(res))
             .catch(() => {
               clear_stale_login();
+              this.sync_logged_state();
               create_notify("登录凭证获取失败，请稍后重试", "negative");
             });
         } else {
           clear_stale_login();
+          this.sync_logged_state();
           this.log_to_gitee();
         }
       } else {
@@ -362,6 +372,7 @@ export default {
         }
       }
     }
+    this.sync_logged_state();
     this.saveid = localStorage.getItem("_yuanshenmap_saveid");
 
     this.$nextTick(() => {
@@ -372,12 +383,6 @@ export default {
     //请参考pinia不使用组合式api的用法的说明文档
     //https://pinia.web3doc.top/cookbook/options-api.html
     ...mapStores(useCounterStore),
-    is_logged() {
-      return (
-        get_Storage("_gitee_usercode") != undefined ||
-        get_Storage("_gitee_access_token") != undefined
-      );
-    },
     is_desktop() {
       return !!this.$q.platform.is.desktop;
     },
