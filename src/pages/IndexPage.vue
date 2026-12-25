@@ -86,7 +86,6 @@ import {
   layer_register,
 } from "../api/layer";
 import { query_itemlayer_infolist } from "../service/base_request";
-import { set_Storage } from "../api/common";
 import { query_itemlayer_byid } from "../service/base_request";
 import { mapLoadConfig } from "../api/config";
 import { map, mapDom, mapLayerMap, createMap } from "src/api/map_obj";
@@ -500,11 +499,6 @@ export default {
       }
       if (localStorage.getItem("marked_count") == null) {
         localStorage.setItem("marked_count", JSON.stringify([]));
-      }
-      //回调时，记录用户的code
-      if (this.$route.query.code != undefined) {
-        set_Storage("_gitee_usercode", this.$route.query.code);
-        this.$router.push("/");
       }
       this.opacity_switch();
       this.mark_count();

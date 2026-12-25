@@ -205,6 +205,7 @@ import {
   get_Cookies,
   get_Storage,
   create_notify,
+  clear_stale_login,
 } from "../api/common";
 export default {
   name: "SaveDialog",
@@ -448,7 +449,7 @@ export default {
     //注销
     log_out() {
       if (confirm("你确定要登出吗？")) {
-        localStorage.removeItem("_gitee_usercode");
+        clear_stale_login();
         window.location.reload();
       }
     },
