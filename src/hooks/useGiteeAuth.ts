@@ -6,7 +6,7 @@ import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
-import { getCookies, getStorage, removeStorage, setCookies, setStorage } from 'src/utils/storage'
+import { getCookies, getStorage, setCookies, setStorage, sharedCookieDomain } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCookieDomainKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeSharedAuthKey, giteeUserCodeKey } from '../shared/storageKeys'
@@ -37,14 +37,6 @@ function consumeReturnPath(): string | null {
     return null
   }
   return raw
-}
-
-/** 官网中转页与地图站共享 Cookie 的域，仅当前主机属于共享域时返回。 */
-function sharedCookieDomain(): string | undefined {
-  const host = window.location.hostname
-  return host === cookieDomain || host.endsWith(`.${cookieDomain}`)
-    ? `.${cookieDomain}`
-    : undefined
 }
 
 function createGiteeAuth() {
@@ -79,10 +71,9 @@ function createGiteeAuth() {
     saveStore.saveWindow = true
   }
 
-  /** 清理失效的登录态，避免残留 code 让登录按钮反复尝试过期授权。 */
+  /** 清理失效的登录态与共享凭证，避免残留 code 或凭证让登录反复失败。 */
   function clearStaleLogin() {
-    removeStorage(giteeUserCodeKey)
-    authStore.isLogged = false
+    authStore.clearLogin()
   }
 
   function obtainToken(request: ReturnType<typeof getGiteeToken>) {
