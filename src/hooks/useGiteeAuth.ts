@@ -6,10 +6,10 @@ import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
-import { getCookies, getStorage, setCookies, setStorage } from 'src/utils/storage'
+import { getCookies, getStorage, removeCookies, setCookies, setStorage } from 'src/utils/storage'
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCookieDomainKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeUserCodeKey } from '../shared/storageKeys'
+import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCookieDomainKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeSharedAuthKey, giteeUserCodeKey } from '../shared/storageKeys'
 
 let instance: ReturnType<typeof createGiteeAuth> | null = null
 
@@ -62,6 +62,26 @@ function createGiteeAuth() {
       })
   }
 
+  /** 读取并清理中转页写入的短时共享凭证，供嵌入 iframe 等新开页面自动登录。 */
+  function consumeSharedAuth(): boolean {
+    const raw = getCookies(giteeSharedAuthKey)
+    if (!raw) {
+      return false
+    }
+    const parts = raw.split(',')
+    const expiresIn = Number(parts[2])
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+      return false
+    }
+    removeCookies(giteeSharedAuthKey, sharedCookieDomain())
+    setStorage(giteeAccessTokenKey, parts[0])
+    setCookies(giteeAccessExpiresKey, true, expiresIn)
+    setStorage(giteeRefreshTokenKey, parts[1])
+    saveStore.saveWindow = true
+    authStore.isLogged = true
+    return true
+  }
+
   function persistToken(res: GiteeTokenResponse) {
     setStorage(giteeAccessTokenKey, res.data.access_token)
     setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
@@ -82,11 +102,15 @@ function createGiteeAuth() {
       router.replace(consumeReturnPath() ?? '/')
       return
     }
+    const sharedAuthLoaded = consumeSharedAuth()
     // 回调时记录用户的 code
     const code = route.query.code
     if (typeof code === 'string') {
       setStorage(giteeUserCodeKey, code)
       authStore.isLogged = true
+      router.replace(consumeReturnPath() ?? '/')
+    }
+    else if (sharedAuthLoaded) {
       router.replace(consumeReturnPath() ?? '/')
     }
     else {
