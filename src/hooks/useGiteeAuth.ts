@@ -61,6 +61,7 @@ function createGiteeAuth() {
     setCookies(giteeAccessExpiresKey, true, expiresIn)
     setStorage(giteeRefreshTokenKey, parts[1])
     authStore.isLogged = true
+    authStore.ensureLoginSession()
     return true
   }
 
@@ -68,6 +69,7 @@ function createGiteeAuth() {
     setStorage(giteeAccessTokenKey, res.data.access_token)
     setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
     setStorage(giteeRefreshTokenKey, res.data.refresh_token)
+    authStore.ensureLoginSession()
     saveStore.saveWindow = true
   }
 
@@ -112,10 +114,12 @@ function createGiteeAuth() {
         clearStaleLogin()
       }
     }
+    authStore.checkLoginSession()
   })
 
   // 检查登录状态：无 code 请求 code，有 code 检查 token，有 token 检查是否过期
   function checkLogState() {
+    authStore.checkLoginSession()
     if (authStore.isLogged) {
       if (getStorage(giteeAccessTokenKey) != undefined) {
         if (getCookies(giteeAccessExpiresKey) == null) {
