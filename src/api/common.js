@@ -60,9 +60,7 @@ function shared_cookie_domain_name() {
     .trim()
     .replace(/^\.+/, "")
     .toLowerCase();
-  return /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(text)
-    ? text
-    : "yuanshen.site";
+  return /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(text) ? text : "yuanshen.site";
 }
 //当前主机属于共享域时返回带点前缀的 Cookie domain
 function shared_cookie_domain() {
@@ -102,7 +100,8 @@ function ensure_login_session() {
     return;
   }
   const existing = get_Cookies("_gitee_login_session");
-  const value = existing || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const value =
+    existing || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   set_Cookies("_gitee_login_session", value, 86400, domain);
   set_Storage("_gitee_login_session", value);
 }

@@ -76,7 +76,7 @@
         this._refreshClustersIcons());
       var t = e,
         i = this._zoom;
-      if (e.__parent) for (; t.__parent._zoom >= i; ) t = t.__parent;
+      if (e.__parent) for (; t.__parent._zoom >= i;) t = t.__parent;
       return (
         this._currentShownBounds.contains(t.getLatLng()) &&
           (this.options.animateAddingMarkers
@@ -372,7 +372,7 @@
         (this._map = null));
     },
     getVisibleParent: function (e) {
-      for (var t = e; t && !t._icon; ) t = t.__parent;
+      for (var t = e; t && !t._icon;) t = t.__parent;
       return t || null;
     },
     _arraySplice: function (e, t) {
@@ -419,7 +419,6 @@
       for (
         this._arraySplice(u, e);
         l && (l._childCount--, (l._boundsNeedUpdate = !0), !(l._zoom < a));
-
       )
         (t && l._childCount <= 1
           ? ((h = l._markers[0] === e ? l._markers[1] : l._markers[0]),
@@ -434,7 +433,7 @@
       delete e.__parent;
     },
     _isOrIsParent: function (e, t) {
-      for (; t; ) {
+      for (; t;) {
         if (e === t) return !0;
         t = t.parentNode;
       }
@@ -481,7 +480,7 @@
           e.on("zoomend", this._hideCoverage, this)));
     },
     _zoomOrSpiderfy: function (e) {
-      for (var t = e.layer, i = t; 1 === i._childClusters.length; )
+      for (var t = e.layer, i = t; 1 === i._childClusters.length;)
         i = i._childClusters[0];
       (i._zoom === this._maxZoom &&
       i._childCount === t._childCount &&
@@ -879,7 +878,6 @@
           s = this._zoom + 1,
           o = n.getZoom();
         i.length > 0 && r > s;
-
       ) {
         s++;
         var a = [];
@@ -1554,7 +1552,7 @@
       _flagParentsIconsNeedUpdate: function (e) {
         var t, i;
         for (t in e)
-          for (i = e[t].__parent; i; )
+          for (i = e[t].__parent; i;)
             ((i._iconNeedsUpdate = !0), (i = i.__parent));
       },
       _refreshSingleMarkerModeMarkers: function (e) {
