@@ -17,7 +17,7 @@ export function useSyncNotice() {
       html: true,
       message: `
         <div>如需迁移旧站点的标记点位，点击「立即同步」，或稍后点击页面左上角的「同步旧站点点位」。</div>
-        <div class="q-mt-sm">同步仅单向合并本地标记，与登录和云端存档无关。</div>
+        <div class="q-mt-sm">旧站点点位会合并进当前站点已有点位，同步仅从旧站点单向流向新站点。</div>
       `,
       ok: { label: '立即同步' },
       cancel: { label: '稍后同步' },
