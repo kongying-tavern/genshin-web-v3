@@ -438,6 +438,51 @@ export const useSaveStore = defineStore('save', () => {
     })
   }
 
+  /** 清空最后一个云端存档的内容，并同步清空本地标记、时间层与计数。 */
+  function clearSaveContent(data: SaveGist): Promise<boolean> {
+    return runExclusive(async () => {
+      actionLoading.value = true
+      try {
+        const res = await editGiteeGist({
+          id: data.id,
+          files: {
+            Data_KYJG: { content: '[]' },
+            Time_KYJG: { content: '{}' },
+          },
+        })
+        if (res.status != 200) {
+          emitAppNotice('清空失败！请稍后重试', 'negative')
+          return false
+        }
+        const ts = toTimestampString(res.data?.updated_at)
+        if (ts) {
+          setStorage(saveTimeKey, ts)
+        }
+        else {
+          removeStorage(saveTimeKey)
+        }
+        saveId.value = data.id
+        setStorage(saveIdKey, data.id)
+        markStore.applySaveContent('[]', '{}')
+        markStore.resetLayerCount()
+        setSyncBase(data.id, { data: '[]', time: '{}' })
+        conflict.value = null
+        emitAppNotice('已清空存档内容和本地点位')
+        await loadSaves(true).catch(() => {
+          emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+        })
+        return true
+      }
+      catch (error) {
+        emitAppNotice(`清空失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+        return false
+      }
+      finally {
+        actionLoading.value = false
+      }
+    })
+  }
+
   /** 清除激活存档，不改动本地标记，供登录后让用户自行选择新建或读档。 */
   function clearActiveSave() {
     saveId.value = null
@@ -573,6 +618,7 @@ export const useSaveStore = defineStore('save', () => {
     renameSave,
     loadSave,
     deleteSave,
+    clearSaveContent,
     clearActiveSave,
     ensureInitialSave,
     syncWithCloud,

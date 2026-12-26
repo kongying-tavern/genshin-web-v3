@@ -112,7 +112,7 @@ const { addSave } = saveStore
               @click="loadSave(props.row)"
             >读档</a>
             <a
-              v-if="saveId != props.row.id"
+              v-if="saveId != props.row.id || saveData.length == 1"
               href="javascript:;"
               @click="deleteSave(props.row)"
             >删除存档</a>
@@ -185,7 +185,7 @@ const { addSave } = saveStore
                 @click="editSaveName(i)"
               />
               <q-icon
-                v-if="saveId != i.id"
+                v-if="saveId != i.id || saveData.length == 1"
                 name="mdi-delete"
                 color="red"
                 size="26px"

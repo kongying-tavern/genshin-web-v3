@@ -118,6 +118,17 @@ export function useSaveData() {
   }
 
   function deleteSave(data: SaveGist) {
+    if (saveStore.saveData.length <= 1) {
+      alert('这是最后一个存档不可删除')
+      if (confirm('是否清空该存档内容和本地点位？')) {
+        void saveStore.clearSaveContent(data).then((cleared) => {
+          if (cleared) {
+            mapLayer.refreshLayerGroup()
+          }
+        })
+      }
+      return
+    }
     if (confirm('你确定要删除存档吗?')) {
       void saveStore.deleteSave(data)
     }
