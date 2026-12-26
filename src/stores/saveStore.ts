@@ -48,6 +48,52 @@ function errorMessage(error: unknown, fallback: string): string {
   return message || fallback
 }
 
+/** 稳定序列化，消除对象键顺序差异。 */
+function stableStringify(value: unknown): string {
+  if (value == null || typeof value !== 'object') {
+    return JSON.stringify(value)
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(',')}]`
+  }
+  const entries = Object.entries(value as Record<string, unknown>)
+    .sort(([a], [b]) => a.localeCompare(b))
+  return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(',')}}`
+}
+
+/** 归一化为可比对的点位与时间层内容，格式非法时返回 null。 */
+function normalizeSaveFiles(files: SaveGist['files'] | undefined): { data: string, time: string } | null {
+  const rawData = files?.Data_KYJG?.content
+  if (rawData == null) {
+    return null
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(rawData)
+  }
+  catch {
+    return null
+  }
+  if (!Array.isArray(parsed)) {
+    return null
+  }
+  const data = stableStringify(Array.from(new Set(parsed.map(item => String(item)))).sort())
+  const rawTime = files?.Time_KYJG?.content
+  let time: unknown = {}
+  if (rawTime != null) {
+    try {
+      time = JSON.parse(rawTime)
+    }
+    catch {
+      time = {}
+    }
+  }
+  return {
+    data,
+    time: stableStringify(time),
+  }
+}
+
 /** 云端存档列表、当前激活存档、弹窗与冲突态的领域仓储。 */
 export const useSaveStore = defineStore('save', () => {
   const markStore = useMarkStore()
@@ -72,18 +118,6 @@ export const useSaveStore = defineStore('save', () => {
         content: JSON.stringify(getMarkedTimeLayers()),
       },
     }
-  }
-
-  // 上次提交或拉取时的本地标记快照，作为自动同步判定变动的基准
-  let lastSyncedContent = JSON.stringify(markFiles())
-
-  function markSyncedSnapshot() {
-    lastSyncedContent = JSON.stringify(markFiles())
-  }
-
-  /** 本地标记相对上次提交或拉取是否发生变动。 */
-  function hasLocalChange() {
-    return JSON.stringify(markFiles()) !== lastSyncedContent
   }
 
   const hasLocalUnsynced = computed(
@@ -145,7 +179,6 @@ export const useSaveStore = defineStore('save', () => {
         setStorage(saveTimeKey, ts)
       }
       changeMark.value = false
-      markSyncedSnapshot()
       emitAppNotice('新存档创建成功！')
       await loadSaves(true).catch(() => {
         emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
@@ -180,7 +213,6 @@ export const useSaveStore = defineStore('save', () => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
         })
         changeMark.value = false
-        markSyncedSnapshot()
       }
     }
     catch (error) {
@@ -277,7 +309,6 @@ export const useSaveStore = defineStore('save', () => {
       markStore.applySaveContent(cloudData.files.Data_KYJG.content)
       markStore.resetLayerCount()
       changeMark.value = false
-      markSyncedSnapshot()
       saveWindow.value = false
       emitAppNotice('读取成功')
       void markStore.refreshLayerCount()
@@ -311,7 +342,6 @@ export const useSaveStore = defineStore('save', () => {
     saveId.value = null
     removeStorage(saveIdKey)
     removeStorage(saveTimeKey)
-    markSyncedSnapshot()
   }
 
   /** 已登录且云端没有任何存档时，新建一份包含当前点位的存档并激活。 */
@@ -333,25 +363,38 @@ export const useSaveStore = defineStore('save', () => {
     return ensurePromise
   }
 
-  /** 拉取当前激活存档并应用到本地，供自动同步在无本地变动时调用。 */
-  async function pullActiveSave(): Promise<boolean> {
-    if (saveId.value == null) {
+  /** 比对本地与云端存档内容：一致则刷新锚点，仅本地变动则上传，两端都变动则交给冲突弹窗。 */
+  async function syncWithCloud(): Promise<boolean> {
+    if (saveId.value == null || conflict.value != null) {
       return false
     }
+    const activeId = saveId.value
     const res = await getGiteeGist()
     applyGistList(res.data)
-    const cloudData = saveData.value.find(item => item.id == saveId.value)
-    if (!cloudData?.files?.Data_KYJG) {
+    const cloudData = saveData.value.find(item => item.id == activeId)
+    const cloudContent = normalizeSaveFiles(cloudData?.files)
+    const localContent = normalizeSaveFiles(markFiles())
+    if (!cloudData || !cloudContent || !localContent) {
       return false
     }
-    const ts = toTimestampString(cloudData.updated_at)
-    if (ts) {
-      setStorage(saveTimeKey, ts)
+    const cloudTs = toUnixSeconds(cloudData.updated_at)
+    const localTs = toUnixSeconds(getStorage(saveTimeKey))
+    if (localContent.data === cloudContent.data && localContent.time === cloudContent.time) {
+      if (cloudTs != null) {
+        setStorage(saveTimeKey, String(cloudTs))
+      }
+      changeMark.value = false
+      return false
     }
-    markStore.applySaveContent(cloudData.files.Data_KYJG.content)
-    markStore.resetLayerCount()
-    changeMark.value = false
-    markSyncedSnapshot()
+    if (localTs == null || cloudTs == null || cloudTs !== localTs) {
+      // 冲突选择本地时只取 local.data.id，因此复用同 id 的存档摘要即可
+      conflict.value = {
+        local: { data: cloudData, ts: localTs },
+        cloud: { data: cloudData, ts: cloudTs },
+      }
+      return false
+    }
+    await submitData()
     return true
   }
 
@@ -390,8 +433,7 @@ export const useSaveStore = defineStore('save', () => {
     deleteSave,
     clearActiveSave,
     ensureInitialSave,
-    pullActiveSave,
-    hasLocalChange,
+    syncWithCloud,
     prepareSaveWindow,
   }
 })
