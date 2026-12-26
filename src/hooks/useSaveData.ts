@@ -1,6 +1,6 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
-import { SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
+import { SaveContentError, SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { computed } from 'vue'
 import { useMapLayer } from './useMapLayer'
@@ -102,6 +102,10 @@ export function useSaveData() {
     catch (error: unknown) {
       if (error instanceof SaveNotFoundError) {
         alert(error.message)
+        return
+      }
+      if (error instanceof SaveContentError) {
+        emitAppNotice(error.message, 'negative')
         return
       }
       notifyRequestError(error)

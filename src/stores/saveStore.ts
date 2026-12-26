@@ -25,6 +25,9 @@ let ensurePromise: Promise<void> | null = null
 /** 存档列表缺失或冲突数据不完整时抛出，由 UI 层提示。 */
 export class SaveNotFoundError extends Error {}
 
+/** 云端存档内容格式非法时抛出，读档失败不应改动本地激活态。 */
+export class SaveContentError extends Error {}
+
 export interface SaveConflict {
   local: { data: SaveGist, ts: number | null }
   cloud: { data: SaveGist, ts: number | null }
@@ -305,13 +308,19 @@ export const useSaveStore = defineStore('save', () => {
       if (!cloudData?.files?.Data_KYJG) {
         throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
       }
+      if (normalizeSaveFiles(cloudData.files) == null) {
+        throw new SaveContentError('该存档内容格式不正确，无法读取，请选择其他存档或新建存档')
+      }
       setStorage(saveIdKey, targetId)
       saveId.value = targetId
       const ts = toTimestampString(cloudData.updated_at)
       if (ts) {
         setStorage(saveTimeKey, ts)
       }
-      markStore.applySaveContent(cloudData.files.Data_KYJG.content)
+      markStore.applySaveContent(
+        cloudData.files.Data_KYJG.content,
+        cloudData.files.Time_KYJG?.content,
+      )
       markStore.resetLayerCount()
       changeMark.value = false
       saveWindow.value = false

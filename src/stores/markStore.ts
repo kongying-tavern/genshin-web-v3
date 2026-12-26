@@ -8,6 +8,7 @@ import {
   mergeMarkedLayers,
   setMarkedCount,
   setMarkedLayers,
+  setMarkedTimeLayers,
 } from 'src/utils/storage'
 import { ref } from 'vue'
 
@@ -15,6 +16,8 @@ import { ref } from 'vue'
 export const useMarkStore = defineStore('mark', () => {
   const markedIds = ref<MarkedLayerId[]>(getMarkedLayers())
   const layerCount = ref(new Map<number, number>(getMarkedCount()))
+  // 时间层等非响应式本地存储变更的提醒序号
+  const localRevision = ref(0)
 
   function initStorage() {
     initMarkedStorage()
@@ -41,8 +44,8 @@ export const useMarkStore = defineStore('mark', () => {
     return nowMarked
   }
 
-  /** 读档覆盖本地标记，云端存档的 id 统一归一化为数值。 */
-  function applySaveContent(content: string) {
+  /** 读档覆盖本地标记与时间层，云端存档的 id 统一归一化为数值。 */
+  function applySaveContent(content: string, timeContent?: string | null) {
     const parsed = JSON.parse(content) as unknown[]
     if (!Array.isArray(parsed)) {
       throw new TypeError('存档内容格式不正确')
@@ -52,6 +55,17 @@ export const useMarkStore = defineStore('mark', () => {
       .filter(id => Number.isFinite(id))
     markedIds.value = Array.from(new Set(normalized))
     setMarkedLayers(markedIds.value)
+    let timeValue: unknown = {}
+    if (timeContent != null) {
+      try {
+        timeValue = JSON.parse(timeContent)
+      }
+      catch {
+        timeValue = {}
+      }
+    }
+    setMarkedTimeLayers(timeValue)
+    localRevision.value += 1
   }
 
   /** 合入外部点位存档并同步响应式状态，返回新增数量。 */
@@ -59,8 +73,14 @@ export const useMarkStore = defineStore('mark', () => {
     const added = mergeMarkedLayers(ids)
     if (added > 0) {
       markedIds.value = getMarkedLayers()
+      localRevision.value += 1
     }
     return added
+  }
+
+  /** 通知非响应式本地存储（如时间层）发生变化。 */
+  function noteLocalChange() {
+    localRevision.value += 1
   }
 
   /** 上传存档使用字符串形式的标记 id。 */
@@ -128,11 +148,13 @@ export const useMarkStore = defineStore('mark', () => {
   return {
     markedIds,
     layerCount,
+    localRevision,
     initStorage,
     isMarked,
     toggleMark,
     applySaveContent,
     mergeMarkedIds,
+    noteLocalChange,
     getMarkedIdStrings,
     adjustLayerCount,
     resetLayerCount,
