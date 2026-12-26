@@ -10,6 +10,7 @@ import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
 import { useArchiveSync } from '../hooks/useArchiveSync'
+import { useAutoSave } from '../hooks/useAutoSave'
 import { useEasterEgg } from '../hooks/useEasterEgg'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 import { useMaintenanceNotice } from '../hooks/useMaintenanceNotice'
@@ -31,6 +32,7 @@ const isLandscape = computed(() => $q.screen.width > 850)
 
 // 常驻层只触发一次加载与事件注册，布局切换不重复执行
 useArchiveSync()
+useAutoSave()
 useEasterEgg()
 useGiteeAuth()
 const popupLayer = usePopupLayer()

@@ -74,6 +74,18 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
+  // 上次提交或拉取时的本地标记快照，作为自动同步判定变动的基准
+  let lastSyncedContent = JSON.stringify(markFiles())
+
+  function markSyncedSnapshot() {
+    lastSyncedContent = JSON.stringify(markFiles())
+  }
+
+  /** 本地标记相对上次提交或拉取是否发生变动。 */
+  function hasLocalChange() {
+    return JSON.stringify(markFiles()) !== lastSyncedContent
+  }
+
   const hasLocalUnsynced = computed(
     () => saveId.value == null && markStore.markedIds.length > 0,
   )
@@ -133,6 +145,7 @@ export const useSaveStore = defineStore('save', () => {
         setStorage(saveTimeKey, ts)
       }
       changeMark.value = false
+      markSyncedSnapshot()
       emitAppNotice('新存档创建成功！')
       await loadSaves(true).catch(() => {
         emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
@@ -167,6 +180,7 @@ export const useSaveStore = defineStore('save', () => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
         })
         changeMark.value = false
+        markSyncedSnapshot()
       }
     }
     catch (error) {
@@ -263,6 +277,7 @@ export const useSaveStore = defineStore('save', () => {
       markStore.applySaveContent(cloudData.files.Data_KYJG.content)
       markStore.resetLayerCount()
       changeMark.value = false
+      markSyncedSnapshot()
       saveWindow.value = false
       emitAppNotice('读取成功')
       void markStore.refreshLayerCount()
@@ -310,6 +325,28 @@ export const useSaveStore = defineStore('save', () => {
     return ensurePromise
   }
 
+  /** 拉取当前激活存档并应用到本地，供自动同步在无本地变动时调用。 */
+  async function pullActiveSave(): Promise<boolean> {
+    if (saveId.value == null) {
+      return false
+    }
+    const res = await getGiteeGist()
+    applyGistList(res.data)
+    const cloudData = saveData.value.find(item => item.id == saveId.value)
+    if (!cloudData?.files?.Data_KYJG) {
+      return false
+    }
+    const ts = toTimestampString(cloudData.updated_at)
+    if (ts) {
+      setStorage(saveTimeKey, ts)
+    }
+    markStore.applySaveContent(cloudData.files.Data_KYJG.content)
+    markStore.resetLayerCount()
+    changeMark.value = false
+    markSyncedSnapshot()
+    return true
+  }
+
   /** 存档弹窗挂载时确保初始存档就绪，并提示接收端未激活存档的本地标记。 */
   async function prepareSaveWindow() {
     try {
@@ -344,6 +381,8 @@ export const useSaveStore = defineStore('save', () => {
     loadSave,
     deleteSave,
     ensureInitialSave,
+    pullActiveSave,
+    hasLocalChange,
     prepareSaveWindow,
   }
 })
