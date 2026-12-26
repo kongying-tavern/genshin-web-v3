@@ -112,6 +112,9 @@ export const useSaveStore = defineStore('save', () => {
   const loading = computed(() => listLoading.value || actionLoading.value)
   const conflict = ref<SaveConflict | null>(null)
 
+  // 任何登录态清理路径（含跨子域联动登出）都同步清除激活存档
+  authStore.onLogout(() => clearActiveSave())
+
   /** 当前本地标记生成的存档文件内容。 */
   function markFiles() {
     return {

@@ -58,6 +58,10 @@ function createGiteeAuth() {
     if (parts.length !== 3 || !parts[0] || !parts[1] || !Number.isFinite(expiresIn) || expiresIn <= 0) {
       return false
     }
+    // 未登录页面通过共享凭证首次登录时，不沿用可能残留的激活存档
+    if (!authStore.isLogged) {
+      saveStore.clearActiveSave()
+    }
     setStorage(giteeAccessTokenKey, parts[0])
     setCookies(giteeAccessExpiresKey, true, expiresIn)
     setStorage(giteeRefreshTokenKey, parts[1])
@@ -186,10 +190,9 @@ function createGiteeAuth() {
       })
   }
 
-  // 登出确认与刷新属于 UI 流程，store 只负责清理登录态与激活存档
+  // 登出确认与刷新属于 UI 流程，登录态清理回调会同步清除激活存档
   function logout() {
     if (confirm('你确定要登出吗？')) {
-      saveStore.clearActiveSave()
       authStore.clearLogin()
       window.location.reload()
     }

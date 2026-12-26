@@ -3,10 +3,17 @@ import { getCookies, getStorage, removeCookies, removeStorage, setCookies, setSt
 import { ref } from 'vue'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeLoginSessionKey, giteeRefreshTokenKey, giteeSharedAuthKey, giteeUserCodeKey } from '../shared/storageKeys'
 
+/** 登录态清理回调，供存档域同步清理激活存档。 */
+const logoutHandlers = new Set<() => void>()
+
 /** Gitee 登录态，全应用共享同一份。 */
 export const useAuthStore = defineStore('auth', () => {
   const isLogged = ref(getStorage(giteeUserCodeKey) != undefined
     || getStorage(giteeAccessTokenKey) != undefined)
+
+  function onLogout(handler: () => void) {
+    logoutHandlers.add(handler)
+  }
 
   /** 登录成功后写入共享会话标记，共享域下所有子域据此联动登出。 */
   function ensureLoginSession() {
@@ -56,10 +63,14 @@ export const useAuthStore = defineStore('auth', () => {
     removeCookies(giteeSharedAuthKey, sharedCookieDomain())
     removeCookies(giteeLoginSessionKey, sharedCookieDomain())
     isLogged.value = false
+    for (const handler of logoutHandlers) {
+      handler()
+    }
   }
 
   return {
     isLogged,
+    onLogout,
     ensureLoginSession,
     checkLoginSession,
     clearLogin,
