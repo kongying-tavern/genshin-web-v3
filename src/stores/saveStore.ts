@@ -142,7 +142,6 @@ export const useSaveStore = defineStore('save', () => {
     const seq = ++loadSeq
     listTasks += 1
     listLoading.value = true
-    saveData.value = []
     const request = getGiteeGist().then((res) => {
       if (seq !== loadSeq) {
         return
@@ -338,6 +337,9 @@ export const useSaveStore = defineStore('save', () => {
       const res = await deleteGiteeGist(data)
       if (res.status == 204) {
         emitAppNotice('删除成功！')
+        if (data.id == saveId.value) {
+          clearActiveSave()
+        }
         await loadSaves(true).catch(() => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
         })
@@ -389,6 +391,10 @@ export const useSaveStore = defineStore('save', () => {
     const cloudContent = normalizeSaveFiles(cloudData?.files)
     const localContent = normalizeSaveFiles(markFiles())
     if (!cloudData || !cloudContent || !localContent) {
+      if (!cloudData && res.data.length < 50) {
+        clearActiveSave()
+        emitAppNotice('当前激活存档已不存在，请选择新建或读取存档', 'negative')
+      }
       return false
     }
     const cloudTs = toUnixSeconds(cloudData.updated_at)
