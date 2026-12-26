@@ -135,6 +135,14 @@ export const useSaveStore = defineStore('save', () => {
     saveData.value = pickSaveRows(gists)
   }
 
+  // 云端读写串行化，保证自动同步与手动操作不会并发互相覆盖
+  let cloudQueue: Promise<unknown> = Promise.resolve()
+  function runExclusive<T>(task: () => Promise<T>): Promise<T> {
+    const result = cloudQueue.then(task, task)
+    cloudQueue = result.catch(() => {})
+    return result
+  }
+
   let loadPromise: Promise<void> | null = null
   let loadSeq = 0
   let listTasks = 0
@@ -166,40 +174,53 @@ export const useSaveStore = defineStore('save', () => {
     return wrapped
   }
 
-  /** 新建存档并写入当前本地点位，创建后立即激活该存档。 */
-  async function addSave() {
-    actionLoading.value = true
-    try {
-      const created = await addGiteeGist({
-        files: markFiles(),
-        description: '新的存档',
-      })
-      if (created.status != 201) {
-        emitAppNotice('新建存档失败！请稍后重试', 'negative')
-        return
+  let addPromise: Promise<void> | null = null
+  /** 新建存档并写入当前本地点位，创建后立即激活该存档；并发调用共享同一次创建。 */
+  function addSave(): Promise<void> {
+    if (addPromise) {
+      return addPromise
+    }
+    addPromise = runExclusive(async () => {
+      actionLoading.value = true
+      try {
+        const created = await addGiteeGist({
+          files: markFiles(),
+          description: '新的存档',
+        })
+        if (created.status != 201) {
+          emitAppNotice('新建存档失败！请稍后重试', 'negative')
+          return
+        }
+        saveId.value = created.data.id
+        setStorage(saveIdKey, created.data.id)
+        const ts = toTimestampString(created.data?.updated_at)
+        if (ts) {
+          setStorage(saveTimeKey, ts)
+        }
+        changeMark.value = false
+        emitAppNotice('新存档创建成功！')
+        await loadSaves(true).catch(() => {
+          emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+        })
       }
-      saveId.value = created.data.id
-      setStorage(saveIdKey, created.data.id)
-      const ts = toTimestampString(created.data?.updated_at)
-      if (ts) {
-        setStorage(saveTimeKey, ts)
+      catch (error) {
+        emitAppNotice(`新建存档失败！${errorMessage(error, '请稍后重试')}`, 'negative')
       }
-      changeMark.value = false
-      emitAppNotice('新存档创建成功！')
-      await loadSaves(true).catch(() => {
-        emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
-      })
-    }
-    catch (error) {
-      emitAppNotice(`新建存档失败！${errorMessage(error, '请稍后重试')}`, 'negative')
-    }
-    finally {
-      actionLoading.value = false
-    }
+      finally {
+        actionLoading.value = false
+      }
+    }).finally(() => {
+      addPromise = null
+    })
+    return addPromise
   }
 
   /** 上传当前本地标记到激活存档，返回是否保存成功。 */
-  async function submitData(): Promise<boolean> {
+  function submitData(): Promise<boolean> {
+    return runExclusive(submitDataUnlocked)
+  }
+
+  async function submitDataUnlocked(): Promise<boolean> {
     if (saveId.value == null) {
       return false
     }
@@ -234,33 +255,35 @@ export const useSaveStore = defineStore('save', () => {
   }
 
   /** 检测云端与本地存档时间是否冲突；无冲突时直接提交。 */
-  async function updateSave() {
-    if (saveId.value == null) {
-      throw new SaveNotFoundError('请先新建或读取一个云端存档')
-    }
-    const res = await getGiteeGist()
-    const localData = saveData.value.find(item => item.id == saveId.value)
-    const cloudData = (res.data as SaveGist[])
-      .find(item => item.id == saveId.value)
-    if (!cloudData) {
-      throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
-    }
-    if (!localData) {
-      throw new SaveNotFoundError('未查询到本地存档信息，请刷新后重试')
-    }
-    const cloudTs = toUnixSeconds(cloudData.updated_at)
-    const localTs = toUnixSeconds(localData.updated_at)
-    if (cloudTs !== localTs) {
-      conflict.value = {
-        local: {
-          data: localData,
-          ts: toUnixSeconds(getStorage(saveTimeKey)),
-        },
-        cloud: { data: cloudData, ts: cloudTs },
+  function updateSave(): Promise<void> {
+    return runExclusive(async () => {
+      if (saveId.value == null) {
+        throw new SaveNotFoundError('请先新建或读取一个云端存档')
       }
-      return
-    }
-    await submitData()
+      const res = await getGiteeGist()
+      const localData = saveData.value.find(item => item.id == saveId.value)
+      const cloudData = (res.data as SaveGist[])
+        .find(item => item.id == saveId.value)
+      if (!cloudData) {
+        throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
+      }
+      if (!localData) {
+        throw new SaveNotFoundError('未查询到本地存档信息，请刷新后重试')
+      }
+      const cloudTs = toUnixSeconds(cloudData.updated_at)
+      const localTs = toUnixSeconds(localData.updated_at)
+      if (cloudTs !== localTs) {
+        conflict.value = {
+          local: {
+            data: localData,
+            ts: toUnixSeconds(getStorage(saveTimeKey)),
+          },
+          cloud: { data: cloudData, ts: cloudTs },
+        }
+        return
+      }
+      await submitDataUnlocked()
+    })
   }
 
   /** 冲突解决选择本地存档，刷新锚点与激活态后提交。 */
@@ -280,80 +303,86 @@ export const useSaveStore = defineStore('save', () => {
     conflict.value = null
   }
 
-  async function renameSave(id: string, description: string) {
-    actionLoading.value = true
-    try {
-      const res = await editGiteeGist({ id, description })
-      if (res.status == 200) {
-        emitAppNotice('修改成功！')
-      }
-      await loadSaves(true).catch(() => {
-        emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
-      })
-    }
-    catch (error) {
-      emitAppNotice(`修改失败！${errorMessage(error, '请稍后重试')}`, 'negative')
-    }
-    finally {
-      actionLoading.value = false
-    }
-  }
-
-  // 读档：写保存锚点并把云端标记内容交给 markStore 应用
-  async function loadSave(data: SaveGist) {
-    actionLoading.value = true
-    try {
-      const res = await getGiteeGist()
-      const targetId = data.id
-      const cloudData = (res.data as SaveGist[])
-        .find(item => item.id == targetId)
-      if (!cloudData?.files?.Data_KYJG) {
-        throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
-      }
-      if (normalizeSaveFiles(cloudData.files) == null) {
-        throw new SaveContentError('该存档内容格式不正确，无法读取，请选择其他存档或新建存档')
-      }
-      setStorage(saveIdKey, targetId)
-      saveId.value = targetId
-      const ts = toTimestampString(cloudData.updated_at)
-      if (ts) {
-        setStorage(saveTimeKey, ts)
-      }
-      markStore.applySaveContent(
-        cloudData.files.Data_KYJG.content,
-        cloudData.files.Time_KYJG?.content,
-      )
-      markStore.resetLayerCount()
-      changeMark.value = false
-      saveWindow.value = false
-      emitAppNotice('读取成功')
-      void markStore.refreshLayerCount()
-    }
-    finally {
-      actionLoading.value = false
-    }
-  }
-
-  async function deleteSave(data: SaveGist) {
-    actionLoading.value = true
-    try {
-      const res = await deleteGiteeGist(data)
-      if (res.status == 204) {
-        emitAppNotice('删除成功！')
-        if (data.id == saveId.value) {
-          clearActiveSave()
+  function renameSave(id: string, description: string): Promise<void> {
+    return runExclusive(async () => {
+      actionLoading.value = true
+      try {
+        const res = await editGiteeGist({ id, description })
+        if (res.status == 200) {
+          emitAppNotice('修改成功！')
         }
         await loadSaves(true).catch(() => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
         })
       }
-    }
-    catch (error) {
-      emitAppNotice(`删除失败！${errorMessage(error, '请稍后重试')}`, 'negative')
-    }
-    finally {
-      actionLoading.value = false
-    }
+      catch (error) {
+        emitAppNotice(`修改失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+      }
+      finally {
+        actionLoading.value = false
+      }
+    })
+  }
+
+  // 读档：写保存锚点并把云端标记内容交给 markStore 应用
+  function loadSave(data: SaveGist): Promise<void> {
+    return runExclusive(async () => {
+      actionLoading.value = true
+      try {
+        const res = await getGiteeGist()
+        const targetId = data.id
+        const cloudData = (res.data as SaveGist[])
+          .find(item => item.id == targetId)
+        if (!cloudData?.files?.Data_KYJG) {
+          throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
+        }
+        if (normalizeSaveFiles(cloudData.files) == null) {
+          throw new SaveContentError('该存档内容格式不正确，无法读取，请选择其他存档或新建存档')
+        }
+        setStorage(saveIdKey, targetId)
+        saveId.value = targetId
+        const ts = toTimestampString(cloudData.updated_at)
+        if (ts) {
+          setStorage(saveTimeKey, ts)
+        }
+        markStore.applySaveContent(
+          cloudData.files.Data_KYJG.content,
+          cloudData.files.Time_KYJG?.content,
+        )
+        markStore.resetLayerCount()
+        changeMark.value = false
+        saveWindow.value = false
+        emitAppNotice('读取成功')
+        void markStore.refreshLayerCount()
+      }
+      finally {
+        actionLoading.value = false
+      }
+    })
+  }
+
+  function deleteSave(data: SaveGist): Promise<void> {
+    return runExclusive(async () => {
+      actionLoading.value = true
+      try {
+        const res = await deleteGiteeGist(data)
+        if (res.status == 204) {
+          emitAppNotice('删除成功！')
+          if (data.id == saveId.value) {
+            clearActiveSave()
+          }
+          await loadSaves(true).catch(() => {
+            emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+          })
+        }
+      }
+      catch (error) {
+        emitAppNotice(`删除失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+      }
+      finally {
+        actionLoading.value = false
+      }
+    })
   }
 
   /** 清除激活存档，不改动本地标记，供登录后让用户自行选择新建或读档。 */
@@ -383,41 +412,43 @@ export const useSaveStore = defineStore('save', () => {
   }
 
   /** 比对本地与云端存档内容：一致仅刷新锚点，仅本地变动则上传，两端都变动则交给冲突弹窗；返回同步是否完成。 */
-  async function syncWithCloud(): Promise<boolean> {
-    if (saveId.value == null || conflict.value != null) {
-      return false
-    }
-    const activeId = saveId.value
-    const res = await getGiteeGist()
-    applyGistList(res.data)
-    const cloudData = saveData.value.find(item => item.id == activeId)
-    const cloudContent = normalizeSaveFiles(cloudData?.files)
-    const localContent = normalizeSaveFiles(markFiles())
-    if (!cloudData || !cloudContent || !localContent) {
-      if (!cloudData && res.data.length < 50) {
-        clearActiveSave()
-        emitAppNotice('当前激活存档已不存在，请选择新建或读取存档', 'negative')
+  function syncWithCloud(): Promise<boolean> {
+    return runExclusive(async () => {
+      if (saveId.value == null || conflict.value != null) {
+        return false
       }
-      return false
-    }
-    const cloudTs = toUnixSeconds(cloudData.updated_at)
-    const localTs = toUnixSeconds(getStorage(saveTimeKey))
-    if (localContent.data === cloudContent.data && localContent.time === cloudContent.time) {
-      if (cloudTs != null) {
-        setStorage(saveTimeKey, String(cloudTs))
+      const activeId = saveId.value
+      const res = await getGiteeGist()
+      applyGistList(res.data)
+      const cloudData = saveData.value.find(item => item.id == activeId)
+      const cloudContent = normalizeSaveFiles(cloudData?.files)
+      const localContent = normalizeSaveFiles(markFiles())
+      if (!cloudData || !cloudContent || !localContent) {
+        if (!cloudData && res.data.length < 50) {
+          clearActiveSave()
+          emitAppNotice('当前激活存档已不存在，请选择新建或读取存档', 'negative')
+        }
+        return false
       }
-      changeMark.value = false
-      return true
-    }
-    if (localTs == null || cloudTs == null || cloudTs !== localTs) {
-      // 冲突选择本地时只取 local.data.id，因此复用同 id 的存档摘要即可
-      conflict.value = {
-        local: { data: cloudData, ts: localTs },
-        cloud: { data: cloudData, ts: cloudTs },
+      const cloudTs = toUnixSeconds(cloudData.updated_at)
+      const localTs = toUnixSeconds(getStorage(saveTimeKey))
+      if (localContent.data === cloudContent.data && localContent.time === cloudContent.time) {
+        if (cloudTs != null) {
+          setStorage(saveTimeKey, String(cloudTs))
+        }
+        changeMark.value = false
+        return true
       }
-      return false
-    }
-    return await submitData()
+      if (localTs == null || cloudTs == null || cloudTs !== localTs) {
+        // 冲突选择本地时只取 local.data.id，因此复用同 id 的存档摘要即可
+        conflict.value = {
+          local: { data: cloudData, ts: localTs },
+          cloud: { data: cloudData, ts: cloudTs },
+        }
+        return false
+      }
+      return await submitDataUnlocked()
+    })
   }
 
   /** 存档弹窗挂载时确保初始存档就绪，并提示接收端未激活存档的本地标记。 */
