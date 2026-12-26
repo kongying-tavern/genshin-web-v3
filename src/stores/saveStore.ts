@@ -8,6 +8,7 @@ import {
 } from 'src/service/giteeRequest'
 import { saveIdKey, saveTimeKey } from 'src/shared/storageKeys'
 import { useMarkStore } from 'src/stores/markStore'
+import { useSyncStore } from 'src/stores/syncStore'
 import { emitAppNotice } from 'src/utils/notify'
 import { getMarkedTimeLayers, getStorage, setStorage } from 'src/utils/storage'
 import { toTimestampString, toUnixSeconds } from 'src/utils/time'
@@ -164,6 +165,9 @@ export const useSaveStore = defineStore('save', () => {
 
   /** 检测云端与本地存档时间是否冲突；无冲突时直接提交。 */
   async function updateSave() {
+    if (saveId.value == null) {
+      throw new SaveNotFoundError('请先新建或读取一个云端存档')
+    }
     const res = await getGiteeGist()
     const localData = saveData.value.find(item => item.id == saveId.value)
     const cloudData = (res.data as SaveGist[])
@@ -273,8 +277,14 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
-  // 登录后若存在本地标记但尚无云端存档，自动新建存档并上传本地标记
+  // 与 master 一致：本地有标记且尚无激活存档时自动新建；接收端改为手动同步，不自动新建第二个云端存档
   async function syncLocalSaveOnStartup() {
+    if (useSyncStore().isReceiver) {
+      if (hasLocalUnsynced.value) {
+        emitAppNotice('检测到本地有未上传的点位标记，但当前没有激活的存档，请先新建或读取存档', 'negative')
+      }
+      return
+    }
     if (!hasLocalUnsynced.value) {
       return
     }
