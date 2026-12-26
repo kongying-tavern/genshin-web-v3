@@ -23,6 +23,7 @@ export const giteeLoginSessionKey = '_gitee_login_session'
 // 存档
 export const saveIdKey = '_yuanshenmap_saveid'
 export const saveTimeKey = '_yuanshenmap_save_time'
+export const saveBaseKey = '_yuanshenmap_save_base'
 
 // 地图标记
 export const markedLayersKey = 'marked_layers'

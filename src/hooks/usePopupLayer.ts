@@ -2,7 +2,6 @@ import type { PopupLayerData } from 'src/types'
 import { map } from 'src/shared/mapState'
 import { useMarkStore } from 'src/stores/markStore'
 import { usePopupStore } from 'src/stores/popupStore'
-import { useSaveStore } from 'src/stores/saveStore'
 import {
   layerMark,
   updateClusterByMarker,
@@ -30,7 +29,6 @@ export function usePopupLayer() {
 function createPopupLayer() {
   const markStore = useMarkStore()
   const popupStore = usePopupStore()
-  const saveStore = useSaveStore()
 
   // 弹窗内容 DOM，供 Leaflet bindPopup 挂载；由页面模板 ref 写入
   const popupWindowDom = shallowRef<HTMLElement | null>(null)
@@ -60,7 +58,6 @@ function createPopupLayer() {
 
     layerMark(target as unknown as Parameters<typeof layerMark>[0])
     updateClusterByMarker(target as unknown as Parameters<typeof updateClusterByMarker>[0])
-    saveStore.changeMark = true
   }
 
   return {

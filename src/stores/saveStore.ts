@@ -9,6 +9,7 @@ import {
 import { isArchiveSyncFrame } from 'src/shared/buildEnv'
 import {
   giteeAccessTokenKey,
+  saveBaseKey,
   saveIdKey,
   saveTimeKey,
 } from 'src/shared/storageKeys'
@@ -31,6 +32,37 @@ export class SaveContentError extends Error {}
 export interface SaveConflict {
   local: { data: SaveGist, ts: number | null }
   cloud: { data: SaveGist, ts: number | null }
+}
+
+/** 同步结果：pulled 表示云端内容已覆盖本地，调用方需刷新地图图层。 */
+export type SyncResult = 'matched' | 'uploaded' | 'pulled' | 'conflict' | 'failed'
+
+interface SaveContent {
+  data: string
+  time: string
+}
+
+/** 上次与云端达成一致的内容基线，用于三方比对，避免依赖秒级 updated_at。 */
+interface SyncBase extends SaveContent {
+  id: string
+}
+
+function readSyncBase(): SyncBase | null {
+  const raw = getStorage(saveBaseKey)
+  if (!raw) {
+    return null
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<SyncBase>
+    return typeof parsed.id === 'string'
+      && typeof parsed.data === 'string'
+      && typeof parsed.time === 'string'
+      ? parsed as SyncBase
+      : null
+  }
+  catch {
+    return null
+  }
 }
 
 // 从 Gist 列表中筛选出存档条目并归一化时间字段，单一派生入口
@@ -66,7 +98,7 @@ function stableStringify(value: unknown): string {
 }
 
 /** 归一化为可比对的点位与时间层内容，格式非法时返回 null。 */
-function normalizeSaveFiles(files: SaveGist['files'] | undefined): { data: string, time: string } | null {
+function normalizeSaveFiles(files: SaveGist['files'] | undefined): SaveContent | null {
   const rawData = files?.Data_KYJG?.content
   if (rawData == null) {
     return null
@@ -106,7 +138,7 @@ export const useSaveStore = defineStore('save', () => {
   const saveId = ref<string | null>(getStorage(saveIdKey))
   const saveData = ref<SaveGist[]>([])
   const saveWindow = ref(false)
-  const changeMark = ref(false)
+  const syncBase = ref<SyncBase | null>(readSyncBase())
   const listLoading = ref(false)
   const actionLoading = ref(false)
   const loading = computed(() => listLoading.value || actionLoading.value)
@@ -126,6 +158,33 @@ export const useSaveStore = defineStore('save', () => {
       },
     }
   }
+
+  function setSyncBase(id: string, content: SaveContent) {
+    const base: SyncBase = { id, ...content }
+    syncBase.value = base
+    setStorage(saveBaseKey, JSON.stringify(base))
+  }
+
+  function resetSyncBase() {
+    syncBase.value = null
+    removeStorage(saveBaseKey)
+  }
+
+  /** 当前本地内容与上次同步基线的差异，即是否存在未同步改动。 */
+  const changeMark = computed(() => {
+    // 时间层等非响应式本地存储变化通过 localRevision 触发重算
+    void markStore.localRevision
+    if (saveId.value == null) {
+      return markStore.markedIds.length > 0
+    }
+    const base = syncBase.value
+    if (base == null || base.id !== saveId.value) {
+      return false
+    }
+    const current = normalizeSaveFiles(markFiles())
+    return current != null
+      && (current.data !== base.data || current.time !== base.time)
+  })
 
   const hasLocalUnsynced = computed(
     () => saveId.value == null && markStore.markedIds.length > 0,
@@ -197,7 +256,10 @@ export const useSaveStore = defineStore('save', () => {
         if (ts) {
           setStorage(saveTimeKey, ts)
         }
-        changeMark.value = false
+        const content = normalizeSaveFiles(markFiles())
+        if (content) {
+          setSyncBase(created.data.id, content)
+        }
         emitAppNotice('新存档创建成功！')
         await loadSaves(true).catch(() => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
@@ -237,10 +299,13 @@ export const useSaveStore = defineStore('save', () => {
         if (ts) {
           setStorage(saveTimeKey, ts)
         }
+        const content = normalizeSaveFiles(markFiles())
+        if (content) {
+          setSyncBase(saveId.value, content)
+        }
         void loadSaves(true).catch(() => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
         })
-        changeMark.value = false
         return true
       }
       return false
@@ -254,35 +319,22 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
-  /** 检测云端与本地存档时间是否冲突；无冲突时直接提交。 */
+  /** 手动保存复用自动同步的内容比对，避免覆盖云端较新改动。 */
   function updateSave(): Promise<void> {
     return runExclusive(async () => {
       if (saveId.value == null) {
         throw new SaveNotFoundError('请先新建或读取一个云端存档')
       }
-      const res = await getGiteeGist()
-      const localData = saveData.value.find(item => item.id == saveId.value)
-      const cloudData = (res.data as SaveGist[])
-        .find(item => item.id == saveId.value)
-      if (!cloudData) {
-        throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
-      }
-      if (!localData) {
-        throw new SaveNotFoundError('未查询到本地存档信息，请刷新后重试')
-      }
-      const cloudTs = toUnixSeconds(cloudData.updated_at)
-      const localTs = toUnixSeconds(localData.updated_at)
-      if (cloudTs !== localTs) {
-        conflict.value = {
-          local: {
-            data: localData,
-            ts: toUnixSeconds(getStorage(saveTimeKey)),
-          },
-          cloud: { data: cloudData, ts: cloudTs },
-        }
+      const result = await syncWithCloudUnlocked()
+      if (result === 'conflict') {
         return
       }
-      await submitDataUnlocked()
+      if (result === 'failed') {
+        throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
+      }
+      if (result === 'matched') {
+        emitAppNotice('当前存档已是最新')
+      }
     })
   }
 
@@ -336,7 +388,8 @@ export const useSaveStore = defineStore('save', () => {
         if (!cloudData?.files?.Data_KYJG) {
           throw new SaveNotFoundError('未查询到该存档在服务器上的信息，请刷新后重试')
         }
-        if (normalizeSaveFiles(cloudData.files) == null) {
+        const cloudContent = normalizeSaveFiles(cloudData.files)
+        if (cloudContent == null) {
           throw new SaveContentError('该存档内容格式不正确，无法读取，请选择其他存档或新建存档')
         }
         setStorage(saveIdKey, targetId)
@@ -349,8 +402,8 @@ export const useSaveStore = defineStore('save', () => {
           cloudData.files.Data_KYJG.content,
           cloudData.files.Time_KYJG?.content,
         )
+        setSyncBase(targetId, cloudContent)
         markStore.resetLayerCount()
-        changeMark.value = false
         saveWindow.value = false
         emitAppNotice('读取成功')
         void markStore.refreshLayerCount()
@@ -390,6 +443,8 @@ export const useSaveStore = defineStore('save', () => {
     saveId.value = null
     removeStorage(saveIdKey)
     removeStorage(saveTimeKey)
+    resetSyncBase()
+    conflict.value = null
   }
 
   /** 已登录且云端没有任何存档时，新建一份包含当前点位的存档并激活。 */
@@ -411,44 +466,78 @@ export const useSaveStore = defineStore('save', () => {
     return ensurePromise
   }
 
-  /** 比对本地与云端存档内容：一致仅刷新锚点，仅本地变动则上传，两端都变动则交给冲突弹窗；返回同步是否完成。 */
-  function syncWithCloud(): Promise<boolean> {
-    return runExclusive(async () => {
-      if (saveId.value == null || conflict.value != null) {
-        return false
+  /** 仅云端变动时拉取云端内容覆盖本地，并刷新同步基线。 */
+  function applyCloudContent(cloudData: SaveGist, content: SaveContent) {
+    markStore.applySaveContent(
+      cloudData.files.Data_KYJG.content,
+      cloudData.files.Time_KYJG?.content,
+    )
+    markStore.resetLayerCount()
+    void markStore.refreshLayerCount()
+    const ts = toTimestampString(cloudData.updated_at)
+    if (ts) {
+      setStorage(saveTimeKey, ts)
+    }
+    else {
+      removeStorage(saveTimeKey)
+    }
+    setSyncBase(cloudData.id, content)
+    emitAppNotice('已同步云端存档')
+  }
+
+  /** 三方内容比对：一致仅刷新锚点，仅本地变动则上传，仅云端变动则拉取，两端都变动则冲突。 */
+  async function syncWithCloudUnlocked(): Promise<SyncResult> {
+    if (saveId.value == null || conflict.value != null) {
+      return 'failed'
+    }
+    const activeId = saveId.value
+    const res = await getGiteeGist()
+    applyGistList(res.data)
+    const cloudData = saveData.value.find(item => item.id == activeId)
+    const cloudContent = normalizeSaveFiles(cloudData?.files)
+    const localContent = normalizeSaveFiles(markFiles())
+    if (!cloudData || !cloudContent || !localContent) {
+      if (!cloudData && res.data.length < 50) {
+        clearActiveSave()
+        emitAppNotice('当前激活存档已不存在，请选择新建或读取存档', 'negative')
       }
-      const activeId = saveId.value
-      const res = await getGiteeGist()
-      applyGistList(res.data)
-      const cloudData = saveData.value.find(item => item.id == activeId)
-      const cloudContent = normalizeSaveFiles(cloudData?.files)
-      const localContent = normalizeSaveFiles(markFiles())
-      if (!cloudData || !cloudContent || !localContent) {
-        if (!cloudData && res.data.length < 50) {
-          clearActiveSave()
-          emitAppNotice('当前激活存档已不存在，请选择新建或读取存档', 'negative')
-        }
-        return false
+      return 'failed'
+    }
+    const cloudTs = toUnixSeconds(cloudData.updated_at)
+    const localTs = toUnixSeconds(getStorage(saveTimeKey))
+    if (localContent.data === cloudContent.data && localContent.time === cloudContent.time) {
+      if (cloudTs != null) {
+        setStorage(saveTimeKey, String(cloudTs))
       }
-      const cloudTs = toUnixSeconds(cloudData.updated_at)
-      const localTs = toUnixSeconds(getStorage(saveTimeKey))
-      if (localContent.data === cloudContent.data && localContent.time === cloudContent.time) {
-        if (cloudTs != null) {
-          setStorage(saveTimeKey, String(cloudTs))
-        }
-        changeMark.value = false
-        return true
+      setSyncBase(activeId, cloudContent)
+      return 'matched'
+    }
+    let base: SyncBase | null = null
+    if (syncBase.value?.id === activeId) {
+      base = syncBase.value
+    }
+    if (base) {
+      const localMatchesBase = localContent.data === base.data && localContent.time === base.time
+      const cloudMatchesBase = cloudContent.data === base.data && cloudContent.time === base.time
+      if (localMatchesBase && !cloudMatchesBase) {
+        applyCloudContent(cloudData, cloudContent)
+        return 'pulled'
       }
-      if (localTs == null || cloudTs == null || cloudTs !== localTs) {
-        // 冲突选择本地时只取 local.data.id，因此复用同 id 的存档摘要即可
-        conflict.value = {
-          local: { data: cloudData, ts: localTs },
-          cloud: { data: cloudData, ts: cloudTs },
-        }
-        return false
+      if (cloudMatchesBase && !localMatchesBase) {
+        const uploaded = await submitDataUnlocked()
+        return uploaded ? 'uploaded' : 'failed'
       }
-      return await submitDataUnlocked()
-    })
+    }
+    // 双端都变动或基线缺失导致无法判定，交由冲突弹窗，绝不静默覆盖
+    conflict.value = {
+      local: { data: cloudData, ts: localTs },
+      cloud: { data: cloudData, ts: cloudTs },
+    }
+    return 'conflict'
+  }
+
+  function syncWithCloud(): Promise<SyncResult> {
+    return runExclusive(syncWithCloudUnlocked)
   }
 
   /** 存档弹窗挂载时确保初始存档就绪，并提示接收端未激活存档的本地标记。 */

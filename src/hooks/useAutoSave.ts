@@ -4,6 +4,7 @@ import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { getStorage } from 'src/utils/storage'
 import { onMounted, onScopeDispose } from 'vue'
+import { useMapLayer } from './useMapLayer'
 
 const autoSaveInterval = 5 * 60 * 1000
 let running = false
@@ -22,7 +23,10 @@ export async function syncSaveWithCloud() {
   }
   running = true
   try {
-    await saveStore.syncWithCloud()
+    const result = await saveStore.syncWithCloud()
+    if (result === 'pulled') {
+      useMapLayer().refreshLayerGroup()
+    }
   }
   catch {
     // 自动同步失败不打断页面，错误提示由请求层或下次同步处理

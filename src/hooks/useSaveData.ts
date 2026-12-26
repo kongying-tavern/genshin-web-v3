@@ -73,12 +73,15 @@ export function useSaveData() {
     if (!skipConfirm) {
       if (saveStore.saveId != null) {
         try {
-          const synced = await saveStore.syncWithCloud()
-          if (!synced) {
+          const result = await saveStore.syncWithCloud()
+          if (result === 'conflict' || result === 'failed') {
             if (saveStore.conflict == null) {
               emitAppNotice('当前存档同步未完成，已取消读档', 'negative')
             }
             return
+          }
+          if (result === 'pulled') {
+            mapLayer.refreshLayerGroup()
           }
         }
         catch (error: unknown) {
