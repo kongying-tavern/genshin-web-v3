@@ -15,7 +15,7 @@ import { useAuthStore } from 'src/stores/authStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { useSyncStore } from 'src/stores/syncStore'
 import { emitAppNotice } from 'src/utils/notify'
-import { getMarkedTimeLayers, getStorage, setStorage } from 'src/utils/storage'
+import { getMarkedTimeLayers, getStorage, removeStorage, setStorage } from 'src/utils/storage'
 import { toTimestampString, toUnixSeconds } from 'src/utils/time'
 import { computed, ref } from 'vue'
 
@@ -306,6 +306,14 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
+  /** 清除激活存档，不改动本地标记，供登录后让用户自行选择新建或读档。 */
+  function clearActiveSave() {
+    saveId.value = null
+    removeStorage(saveIdKey)
+    removeStorage(saveTimeKey)
+    markSyncedSnapshot()
+  }
+
   /** 已登录且云端没有任何存档时，新建一份包含当前点位的存档并激活。 */
   function ensureInitialSave(): Promise<void> {
     if (!authStore.isLogged || getStorage(giteeAccessTokenKey) == null) {
@@ -380,6 +388,7 @@ export const useSaveStore = defineStore('save', () => {
     renameSave,
     loadSave,
     deleteSave,
+    clearActiveSave,
     ensureInitialSave,
     pullActiveSave,
     hasLocalChange,

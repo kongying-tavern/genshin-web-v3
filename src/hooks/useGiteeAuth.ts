@@ -65,11 +65,14 @@ function createGiteeAuth() {
     return true
   }
 
-  function persistToken(res: GiteeTokenResponse) {
+  function persistToken(res: GiteeTokenResponse, resetActiveSave = false) {
     setStorage(giteeAccessTokenKey, res.data.access_token)
     setCookies(giteeAccessExpiresKey, true, res.data.expires_in)
     setStorage(giteeRefreshTokenKey, res.data.refresh_token)
     authStore.ensureLoginSession()
+    if (resetActiveSave) {
+      saveStore.clearActiveSave()
+    }
     saveStore.saveWindow = true
     void saveStore.ensureInitialSave().catch(() => {
       // 列表请求失败由存档弹窗统一提示，避免登录回调重复报错
@@ -81,8 +84,8 @@ function createGiteeAuth() {
     authStore.clearLogin()
   }
 
-  function obtainToken(request: ReturnType<typeof getGiteeToken>) {
-    void request.then(persistToken, () => {
+  function obtainToken(request: ReturnType<typeof getGiteeToken>, resetActiveSave = false) {
+    void request.then(res => persistToken(res, resetActiveSave), () => {
       clearStaleLogin()
       emitAppNotice('登录凭证获取失败，请稍后重试', 'negative')
     }).catch(notifyRequestError)
@@ -111,7 +114,7 @@ function createGiteeAuth() {
     }
     if (authStore.isLogged && getStorage(giteeAccessTokenKey) == null) {
       if (typeof code === 'string') {
-        obtainToken(getGiteeToken())
+        obtainToken(getGiteeToken(), true)
       }
       else {
         clearStaleLogin()
@@ -138,7 +141,7 @@ function createGiteeAuth() {
         }
       }
       else {
-        obtainToken(getGiteeToken())
+        obtainToken(getGiteeToken(), true)
       }
     }
     else {
@@ -180,9 +183,10 @@ function createGiteeAuth() {
       })
   }
 
-  // 登出确认与刷新属于 UI 流程，store 只负责清理登录态
+  // 登出确认与刷新属于 UI 流程，store 只负责清理登录态与激活存档
   function logout() {
     if (confirm('你确定要登出吗？')) {
+      saveStore.clearActiveSave()
       authStore.clearLogin()
       window.location.reload()
     }
