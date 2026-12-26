@@ -16,7 +16,7 @@ import { useMarkStore } from 'src/stores/markStore'
 import { useSyncStore } from 'src/stores/syncStore'
 import { emitAppNotice } from 'src/utils/notify'
 import { mergeMarkedTimeLayers } from 'src/utils/storage'
-import { onMounted, onScopeDispose, watch } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 
 const retryDelays = [300, 1000, 2500]
 
@@ -31,7 +31,7 @@ function startSyncing() {
   }
   if (!dismissSyncing) {
     dismissSyncing = Notify.create({
-      message: '正在同步旧站点点位存档',
+      message: '正在合并旧站点点位数据',
       spinner: true,
       timeout: 0,
       group: 'archive-sync',
@@ -55,6 +55,7 @@ function createArchiveSync() {
   const markStore = useMarkStore()
   const mapLayer = useMapLayer()
   const timers = new Set<ReturnType<typeof setTimeout>>()
+  const syncing = ref(false)
   let legacyFrame: HTMLIFrameElement | null = null
 
   function schedule(fn: () => void) {
@@ -110,12 +111,11 @@ function createArchiveSync() {
     if (added > 0) {
       void markStore.refreshLayerCount().finally(stopSyncing)
       mapLayer.refreshLayerGroup()
-      if (!syncStore.synced) {
-        syncStore.markSynced()
-        emitAppNotice(`已合并旧站点点位存档，新增 ${added} 个标记点位`)
-      }
+      syncStore.markSynced()
+      emitAppNotice(`已合并旧站点点位数据，新增 ${added} 个标记点位`)
     }
     else {
+      emitAppNotice('旧站点点位数据已同步，无新增标记点位')
       stopSyncing()
     }
   }
@@ -132,15 +132,15 @@ function createArchiveSync() {
     return !!window.opener && window.opener === win
   }
 
-  /** 接收端嵌入旧站点，由旧站点内的发送端逻辑主动推送存档。 */
+  /** 手动同步时嵌入旧站点，由旧站点内的发送端逻辑主动推送存档。 */
   function mountLegacyFrame() {
     const origin = legacySite
-    if (!origin || !syncStore.isReceiver) {
+    if (!origin || !syncStore.isReceiver || legacyFrame) {
       return
     }
     const frame = document.createElement('iframe')
     frame.src = origin
-    frame.title = '旧站点存档同步'
+    frame.title = '旧站点点位数据同步'
     frame.setAttribute('aria-hidden', 'true')
     // 禁止隐藏 iframe 参与焦点与交互，避免旧站点加载或弹窗抢占地图键盘焦点
     frame.tabIndex = -1
@@ -156,6 +156,41 @@ function createArchiveSync() {
     legacyFrame = frame
   }
 
+  function unmountLegacyFrame() {
+    legacyFrame?.remove()
+    legacyFrame = null
+  }
+
+  /** 结束本次手动同步，清理 iframe 与重试定时器。 */
+  function finishSync() {
+    syncing.value = false
+    unmountLegacyFrame()
+    for (const timer of timers) {
+      clearTimeout(timer)
+    }
+    timers.clear()
+  }
+
+  /** 接收端手动触发：仅合并本地标记，与登录态和云端存档无关。 */
+  function syncFromLegacy() {
+    if (!syncStore.isReceiver || !legacySite || syncing.value) {
+      return
+    }
+    syncing.value = true
+    startSyncing()
+    mountLegacyFrame()
+    requestArchiveFrom(window.opener)
+    const timeout = setTimeout(() => {
+      if (!syncing.value) {
+        return
+      }
+      finishSync()
+      stopSyncing()
+      emitAppNotice('旧站点点位数据同步超时，请稍后重试', 'negative')
+    }, 10000)
+    timers.add(timeout)
+  }
+
   function onMessage(event: MessageEvent) {
     if (syncStore.isSender) {
       if (newSiteUrl && isArchiveSyncEvent(event, newSiteUrl, archiveSyncRequestType)) {
@@ -167,12 +202,14 @@ function createArchiveSync() {
       return
     }
     if (syncStore.isReceiver) {
-      if (legacySite
+      if (syncing.value
+        && legacySite
         && isArchiveSyncEvent(event, legacySite, archiveSyncType)
         && isTrustedArchiveSource(event.source)
         && isArchiveSyncPayload(event.data)) {
         startSyncing()
         applyArchive(event.data)
+        finishSync()
       }
     }
   }
@@ -207,33 +244,25 @@ function createArchiveSync() {
   }
   else if (syncStore.isReceiver) {
     window.addEventListener('message', onMessage)
-    startSyncing()
-    const timeout = setTimeout(stopSyncing, 8000)
-    timers.add(timeout)
-    requestArchiveFrom(window.opener)
-    onMounted(mountLegacyFrame)
   }
 
   onScopeDispose(() => {
     stopSyncing()
-    legacyFrame?.remove()
-    legacyFrame = null
+    finishSync()
     window.removeEventListener('message', onMessage)
-    for (const timer of timers) {
-      clearTimeout(timer)
-    }
-    timers.clear()
   })
 
   return {
     broadcastArchive,
     openNewSite,
+    syncFromLegacy,
+    syncing,
   }
 }
 
 let sharedArchiveSync: ReturnType<typeof createArchiveSync> | null = null
 
-/** 旧站点向新站点单向广播点位存档，新站点接收并合并。 */
+/** 旧站点向新站点单向广播点位存档；新站点由用户手动触发同步后接收并合并。 */
 export function useArchiveSync() {
   if (!sharedArchiveSync) {
     sharedArchiveSync = createArchiveSync()

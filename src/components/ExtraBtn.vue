@@ -2,13 +2,17 @@
 import { extraActions } from 'src/shared/extraActions'
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
+import { computed } from 'vue'
 import { useExtraActions } from '../hooks/useExtraActions'
 import { useGiteeAuth } from '../hooks/useGiteeAuth'
 
 const authStore = useAuthStore()
 const saveStore = useSaveStore()
 const { checkLogState } = useGiteeAuth()
-const { showUa } = useExtraActions()
+const { showUa, legacySyncAction } = useExtraActions()
+const visibleActions = computed(() => legacySyncAction.value
+  ? [...extraActions, legacySyncAction.value]
+  : extraActions)
 </script>
 
 <template>
@@ -16,7 +20,7 @@ const { showUa } = useExtraActions()
     <!-- 横向布局 -->
     <div class="extra_btn row">
       <div
-        v-for="action in extraActions"
+        v-for="action in visibleActions"
         :key="action.id"
         class="btn"
         :class="action.buttonClass"

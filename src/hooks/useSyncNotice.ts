@@ -1,25 +1,29 @@
 import { useQuasar } from 'quasar'
+import { useArchiveSync } from 'src/hooks/useArchiveSync'
 import { useSyncStore } from 'src/stores/syncStore'
 
-/** 进入页面时提示旧站点点位存档的单向合并。 */
+/** 进入接收端时说明旧站点本地点位的手动单向同步方式。 */
 export function useSyncNotice() {
   const $q = useQuasar()
   const syncStore = useSyncStore()
+  const { syncFromLegacy } = useArchiveSync()
 
   function showNotice() {
     if (!syncStore.isReceiver) {
       return
     }
     $q.dialog({
-      title: '存档数据同步说明',
+      title: '旧站点点位同步说明',
       html: true,
       message: `
-        <div>欢迎使用新地图站点。</div>
-        <div class="q-mt-sm">你此前在旧站点保存的点位存档会单向同步到当前站点，并合并进当前站点的存档中，无需手动迁移。</div>
-        <div class="q-mt-sm">同步仅从旧站点流向当前站点，当前站点的数据不会回写至旧站点。</div>
+        <div>如需迁移旧站点的标记点位，点击「立即同步」，或稍后点击页面左上角的「同步旧站点点位」。</div>
+        <div class="q-mt-sm">同步仅单向合并本地标记，与登录和云端存档无关。</div>
       `,
-      ok: { label: '我知道了' },
+      ok: { label: '立即同步' },
+      cancel: { label: '稍后同步' },
       persistent: true,
+    }).onOk(() => {
+      syncFromLegacy()
     })
   }
 

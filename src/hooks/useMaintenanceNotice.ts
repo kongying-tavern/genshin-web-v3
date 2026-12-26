@@ -34,7 +34,7 @@ export function useMaintenanceNotice() {
       message: `
         <div>当前站点将于 ${endTime}（北京时间 UTC+8）结束维护，请尽快转到新站点继续访问。</div>
         <div class="q-mt-sm"><a class="text-teal cursor-pointer" data-archive-sync-entry>前往新站点</a></div>
-        <div class="q-mt-sm">你在旧站点保存的点位存档会单向合并到新站点，无需手动迁移。</div>
+        <div class="q-mt-sm">旧站点的标记点位可在新站点手动同步；仅单向合并本地数据。</div>
       `,
       ok: { label: '我知道了' },
       persistent: true,
