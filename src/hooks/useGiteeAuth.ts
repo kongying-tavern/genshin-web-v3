@@ -71,6 +71,9 @@ function createGiteeAuth() {
     setStorage(giteeRefreshTokenKey, res.data.refresh_token)
     authStore.ensureLoginSession()
     saveStore.saveWindow = true
+    void saveStore.ensureInitialSave().catch(() => {
+      // 列表请求失败由存档弹窗统一提示，避免登录回调重复报错
+    })
   }
 
   /** 清理失效的登录态与共享凭证，避免残留 code 或凭证让登录反复失败。 */
@@ -115,6 +118,11 @@ function createGiteeAuth() {
       }
     }
     authStore.checkLoginSession()
+    if (authStore.isLogged && getStorage(giteeAccessTokenKey) != null) {
+      void saveStore.ensureInitialSave().catch(() => {
+        // 列表请求失败由存档弹窗统一提示
+      })
+    }
   })
 
   // 检查登录状态：无 code 请求 code，有 code 检查 token，有 token 检查是否过期

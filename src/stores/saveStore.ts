@@ -6,13 +6,20 @@ import {
   editGiteeGist,
   getGiteeGist,
 } from 'src/service/giteeRequest'
-import { saveIdKey, saveTimeKey } from 'src/shared/storageKeys'
+import {
+  giteeAccessTokenKey,
+  saveIdKey,
+  saveTimeKey,
+} from 'src/shared/storageKeys'
+import { useAuthStore } from 'src/stores/authStore'
 import { useMarkStore } from 'src/stores/markStore'
 import { useSyncStore } from 'src/stores/syncStore'
 import { emitAppNotice } from 'src/utils/notify'
 import { getMarkedTimeLayers, getStorage, setStorage } from 'src/utils/storage'
 import { toTimestampString, toUnixSeconds } from 'src/utils/time'
 import { computed, ref } from 'vue'
+
+let ensurePromise: Promise<void> | null = null
 
 /** 存档列表缺失或冲突数据不完整时抛出，由 UI 层提示。 */
 export class SaveNotFoundError extends Error {}
@@ -41,20 +48,10 @@ function errorMessage(error: unknown, fallback: string): string {
   return message || fallback
 }
 
-/** 新建空存档的请求体。 */
-function emptySavePayload() {
-  return {
-    files: {
-      Data_KYJG: { content: '[]' },
-      Time_KYJG: { content: '{}' },
-    },
-    description: '新的存档',
-  }
-}
-
 /** 云端存档列表、当前激活存档、弹窗与冲突态的领域仓储。 */
 export const useSaveStore = defineStore('save', () => {
   const markStore = useMarkStore()
+  const authStore = useAuthStore()
 
   const saveId = ref<string | null>(getStorage(saveIdKey))
   const saveData = ref<SaveGist[]>([])
@@ -81,6 +78,10 @@ export const useSaveStore = defineStore('save', () => {
     () => saveId.value == null && markStore.markedIds.length > 0,
   )
 
+  function applyGistList(gists: SaveGist[]) {
+    saveData.value = pickSaveRows(gists)
+  }
+
   let loadPromise: Promise<void> | null = null
   let loadSeq = 0
   let listTasks = 0
@@ -96,7 +97,7 @@ export const useSaveStore = defineStore('save', () => {
       if (seq !== loadSeq) {
         return
       }
-      saveData.value = pickSaveRows(res.data)
+      applyGistList(res.data)
     })
     const wrapped = request
       .catch((error) => {
@@ -290,53 +291,38 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
-  // 与 master 一致：本地有标记且尚无激活存档时自动新建；接收端改为手动同步，不自动新建第二个云端存档
-  async function syncLocalSaveOnStartup() {
-    if (useSyncStore().isReceiver) {
-      if (hasLocalUnsynced.value) {
-        emitAppNotice('检测到本地有未上传的点位标记，但当前没有激活的存档，请先新建或读取存档', 'negative')
-      }
-      return
+  /** 已登录且云端没有任何存档时，新建一份包含当前点位的存档并激活。 */
+  function ensureInitialSave(): Promise<void> {
+    if (!authStore.isLogged || getStorage(giteeAccessTokenKey) == null) {
+      return Promise.resolve()
     }
-    if (!hasLocalUnsynced.value) {
-      return
+    if (!ensurePromise) {
+      ensurePromise = (async () => {
+        const res = await getGiteeGist()
+        applyGistList(res.data)
+        if (saveData.value.length === 0) {
+          await addSave()
+        }
+      })().finally(() => {
+        ensurePromise = null
+      })
     }
-    emitAppNotice('检测到你有本地存档未上传至云端，已自动为您新建存档')
-    actionLoading.value = true
+    return ensurePromise
+  }
+
+  /** 存档弹窗挂载时确保初始存档就绪，并提示接收端未激活存档的本地标记。 */
+  async function prepareSaveWindow() {
     try {
-      const created = await addGiteeGist(emptySavePayload())
-      if (created.status != 201) {
-        emitAppNotice('新建存档失败，请稍后重试', 'negative')
-        return
-      }
-      emitAppNotice('新存档创建成功！')
-      saveId.value = created.data.id
-      setStorage(saveIdKey, created.data.id)
-      const updated = await editGiteeGist({
-        id: saveId.value ?? '',
-        files: markFiles(),
-      })
-      if (updated.status != 200) {
-        emitAppNotice('上传本地存档失败，请稍后重试', 'negative')
-        return
-      }
-      emitAppNotice('已读取存档')
-      const ts = toTimestampString(
-        updated.data?.updated_at || created.data?.updated_at,
-      )
-      if (ts) {
-        setStorage(saveTimeKey, ts)
-      }
-      changeMark.value = false
-      await loadSaves(true).catch(() => {
-        emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
-      })
+      await ensureInitialSave()
     }
-    catch (error) {
-      emitAppNotice(`同步本地存档失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+    catch {
+      // 由下方 loadSaves 统一提示，不重复报错
     }
-    finally {
-      actionLoading.value = false
+    await loadSaves().catch(() => {
+      emitAppNotice('存档列表加载失败，请稍后重试', 'negative')
+    })
+    if (useSyncStore().isReceiver && hasLocalUnsynced.value) {
+      emitAppNotice('检测到本地有未上传的点位标记，但当前没有激活的存档，请先新建或读取存档', 'negative')
     }
   }
 
@@ -357,6 +343,7 @@ export const useSaveStore = defineStore('save', () => {
     renameSave,
     loadSave,
     deleteSave,
-    syncLocalSaveOnStartup,
+    ensureInitialSave,
+    prepareSaveWindow,
   }
 })

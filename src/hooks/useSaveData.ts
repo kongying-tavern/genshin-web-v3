@@ -1,7 +1,7 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
-import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
+import { notifyRequestError } from 'src/utils/notify'
 import { computed, onMounted } from 'vue'
 import { useMapLayer } from './useMapLayer'
 
@@ -95,13 +95,9 @@ export function useSaveData() {
     }
   }
 
-  // 存档弹窗首次打开时加载列表并处理本地未上传标记，与跨站同步解耦
+  // 存档弹窗首次打开时确保初始存档就绪，再处理本地未上传标记
   onMounted(() => {
-    void saveStore.loadSaves()
-      .then(() => saveStore.syncLocalSaveOnStartup())
-      .catch(() => {
-        emitAppNotice('存档列表加载失败，请稍后重试', 'negative')
-      })
+    void saveStore.prepareSaveWindow()
   })
 
   return {
