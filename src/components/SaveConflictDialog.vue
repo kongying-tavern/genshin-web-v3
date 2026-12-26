@@ -2,16 +2,25 @@
 import { storeToRefs } from 'pinia'
 import { useSaveStore } from 'src/stores/saveStore'
 import { formatTimestamp } from 'src/utils/time'
+import { syncSaveWithCloud } from '../hooks/useAutoSave'
 import { useSaveData } from '../hooks/useSaveData'
 
 const saveStore = useSaveStore()
 const { conflict } = storeToRefs(saveStore)
 const dateFormat = formatTimestamp
 const { saveCompareWindow, localSave, cloudSave, saveCompare } = useSaveData()
+
+function onDialogUpdate(value: boolean) {
+  if (value) {
+    return
+  }
+  saveStore.clearConflict()
+  void syncSaveWithCloud()
+}
 </script>
 
 <template>
-  <q-dialog v-model="saveCompareWindow">
+  <q-dialog :model-value="saveCompareWindow" @update:model-value="onDialogUpdate">
     <q-card style="min-width: 500px">
       <q-card-section>
         <div class="text-bold" style="font-size: 24px">
@@ -55,7 +64,7 @@ const { saveCompareWindow, localSave, cloudSave, saveCompare } = useSaveData()
         </div>
       </q-card-section>
       <q-card-actions vertical align="right" style="padding-top: 0">
-        <q-btn v-close-popup color="primary" flat @click="saveStore.clearConflict()">
+        <q-btn v-close-popup color="primary" flat>
           关闭
         </q-btn>
       </q-card-actions>
