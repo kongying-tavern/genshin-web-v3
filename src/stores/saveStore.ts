@@ -113,16 +113,29 @@ export const useSaveStore = defineStore('save', () => {
     return wrapped
   }
 
+  /** 新建存档并写入当前本地点位，创建后立即激活该存档。 */
   async function addSave() {
     actionLoading.value = true
     try {
-      const res = await addGiteeGist(emptySavePayload())
-      if (res.status == 201) {
-        emitAppNotice('新存档创建成功！')
-        await loadSaves(true).catch(() => {
-          emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
-        })
+      const created = await addGiteeGist({
+        files: markFiles(),
+        description: '新的存档',
+      })
+      if (created.status != 201) {
+        emitAppNotice('新建存档失败！请稍后重试', 'negative')
+        return
       }
+      saveId.value = created.data.id
+      setStorage(saveIdKey, created.data.id)
+      const ts = toTimestampString(created.data?.updated_at)
+      if (ts) {
+        setStorage(saveTimeKey, ts)
+      }
+      changeMark.value = false
+      emitAppNotice('新存档创建成功！')
+      await loadSaves(true).catch(() => {
+        emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
+      })
     }
     catch (error) {
       emitAppNotice(`新建存档失败！${errorMessage(error, '请稍后重试')}`, 'negative')
