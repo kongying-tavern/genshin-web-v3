@@ -1,3 +1,4 @@
+import { isArchiveSyncFrame } from 'src/shared/buildEnv'
 import { giteeAccessTokenKey } from 'src/shared/storageKeys'
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
@@ -11,7 +12,8 @@ let running = false
 export async function syncSaveWithCloud() {
   const authStore = useAuthStore()
   const saveStore = useSaveStore()
-  if (running
+  if (isArchiveSyncFrame
+    || running
     || !authStore.isLogged
     || getStorage(giteeAccessTokenKey) == null
     || saveStore.saveId == null

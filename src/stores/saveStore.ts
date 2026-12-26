@@ -6,6 +6,7 @@ import {
   editGiteeGist,
   getGiteeGist,
 } from 'src/service/giteeRequest'
+import { isArchiveSyncFrame } from 'src/shared/buildEnv'
 import {
   giteeAccessTokenKey,
   saveIdKey,
@@ -346,7 +347,7 @@ export const useSaveStore = defineStore('save', () => {
 
   /** 已登录且云端没有任何存档时，新建一份包含当前点位的存档并激活。 */
   function ensureInitialSave(): Promise<void> {
-    if (!authStore.isLogged || getStorage(giteeAccessTokenKey) == null) {
+    if (isArchiveSyncFrame || !authStore.isLogged || getStorage(giteeAccessTokenKey) == null) {
       return Promise.resolve()
     }
     if (!ensurePromise) {

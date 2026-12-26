@@ -26,6 +26,11 @@ export const newSite = siteOrigin(import.meta.env.VITE_NEW_SITE)
 export const newSiteUrl = newSite
 export const maintenanceEnd = (import.meta.env.VITE_MAINTENANCE_END || '').trim() || undefined
 
+/** 接收端手动同步挂载的隐藏旧站点 iframe 标记，该 iframe 只推送本地点位，不参与云端同步。 */
+export const archiveSyncFrameParam = 'kyjgArchiveSyncFrame'
+export const isArchiveSyncFrame = new URLSearchParams(window.location.search)
+  .get(archiveSyncFrameParam) === '1'
+
 /** 共享 Cookie 域，不带协议；未配置时回退官网主域。 */
 function cookieDomainName(value?: string): string | undefined {
   const text = (value || '').trim().replace(/^\.+/, '').toLowerCase()

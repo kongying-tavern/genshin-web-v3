@@ -1,7 +1,7 @@
 import type { ArchiveSyncPayload, ArchiveSyncTarget } from 'src/shared/syncChannel'
 import { Notify } from 'quasar'
 import { useMapLayer } from 'src/hooks/useMapLayer'
-import { legacySite, newSiteUrl } from 'src/shared/buildEnv'
+import { archiveSyncFrameParam, legacySite, newSiteUrl } from 'src/shared/buildEnv'
 import {
   archiveSyncRequestType,
   archiveSyncTargetFor,
@@ -139,7 +139,8 @@ function createArchiveSync() {
       return
     }
     const frame = document.createElement('iframe')
-    frame.src = origin
+    // 标记该隐藏 iframe，使其内的旧站点只推送点位，不执行初始存档与云端同步
+    frame.src = `${origin}/?${archiveSyncFrameParam}=1`
     frame.title = '旧站点点位数据同步'
     frame.setAttribute('aria-hidden', 'true')
     // 禁止隐藏 iframe 参与焦点与交互，避免旧站点加载或弹窗抢占地图键盘焦点
