@@ -2,7 +2,7 @@ import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
 import { notifyRequestError } from 'src/utils/notify'
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useMapLayer } from './useMapLayer'
 
 /** 存档弹窗的 UI 交互：确认提示、重命名输入与冲突弹窗联动。 */
@@ -94,11 +94,6 @@ export function useSaveData() {
       void saveStore.deleteSave(data)
     }
   }
-
-  // 存档弹窗首次打开时确保初始存档就绪，再处理本地未上传标记
-  onMounted(() => {
-    void saveStore.prepareSaveWindow()
-  })
 
   return {
     saveCompareWindow,

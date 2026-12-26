@@ -8,6 +8,7 @@ import { usePopupStore } from 'src/stores/popupStore'
 import { useSaveStore } from 'src/stores/saveStore'
 import { computed, onMounted, onScopeDispose, useTemplateRef, watch } from 'vue'
 import PopupWindow from '../components/PopupWindow.vue'
+import SaveConflictDialog from '../components/SaveConflictDialog.vue'
 import SaveDialog from '../components/SaveDialogs.vue'
 import { useArchiveSync } from '../hooks/useArchiveSync'
 import { useAutoSave } from '../hooks/useAutoSave'
@@ -88,6 +89,7 @@ onMounted(() => {
         <SaveDialog />
       </div>
     </q-dialog>
+    <SaveConflictDialog />
     <q-inner-loading :showing="loading" style="z-index: 2000">
       <q-spinner-gears size="50rem" color="primary" />
     </q-inner-loading>
