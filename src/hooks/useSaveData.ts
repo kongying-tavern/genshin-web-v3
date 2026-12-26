@@ -1,6 +1,7 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { SaveContentError, SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
+import { alertDialog, confirmDialog } from 'src/utils/dialog'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { computed } from 'vue'
 import { useMapLayer } from './useMapLayer'
@@ -22,7 +23,7 @@ export function useSaveData() {
   function updateSave() {
     void saveStore.updateSave().catch((error: unknown) => {
       if (error instanceof SaveNotFoundError) {
-        alert(error.message)
+        void alertDialog(error.message)
       }
       else {
         notifyRequestError(error)
@@ -31,16 +32,16 @@ export function useSaveData() {
   }
 
   // 存档冲突解决
-  function saveCompare(index: number) {
+  async function saveCompare(index: number) {
     switch (index) {
       case 1:
-        if (confirm('你确定要使用本地存档吗')) {
+        if (await confirmDialog('你确定要使用本地存档吗')) {
           saveStore.useLocalConflict()
           void saveStore.submitData()
         }
         break
       case 2:
-        if (confirm('你确定要使用云端存档吗')) {
+        if (await confirmDialog('你确定要使用云端存档吗')) {
           const cloudData = cloudSave.value.data
           if (cloudData) {
             void loadSave(cloudData, true)
@@ -94,7 +95,7 @@ export function useSaveData() {
         }
       }
       else if (saveStore.hasLocalUnsynced) {
-        if (!confirm('当前本地标记尚未存入云端存档，读取存档会覆盖本地标记，建议先新建存档。确定继续读档吗？')) {
+        if (!await confirmDialog('当前本地标记尚未存入云端存档，读取存档会覆盖本地标记，建议先新建存档。确定继续读档吗？')) {
           return
         }
       }
@@ -104,7 +105,7 @@ export function useSaveData() {
     }
     catch (error: unknown) {
       if (error instanceof SaveNotFoundError) {
-        alert(error.message)
+        void alertDialog(error.message)
         return
       }
       if (error instanceof SaveContentError) {
@@ -117,20 +118,18 @@ export function useSaveData() {
     mapLayer.refreshLayerGroup()
   }
 
-  function deleteSave(data: SaveGist) {
+  async function deleteSave(data: SaveGist) {
     if (saveStore.saveData.length <= 1) {
-      alert('这是最后一个存档不可删除')
-      if (confirm('是否清空该存档内容和本地点位？')) {
-        void saveStore.clearSaveContent(data).then((cleared) => {
-          if (cleared) {
-            mapLayer.refreshLayerGroup()
-          }
-        })
+      if (await confirmDialog('这是最后一个存档不可删除，是否清空该存档内容和本地点位？')) {
+        const cleared = await saveStore.clearSaveContent(data)
+        if (cleared) {
+          mapLayer.refreshLayerGroup()
+        }
       }
       return
     }
-    if (confirm('你确定要删除存档吗?')) {
-      void saveStore.deleteSave(data)
+    if (await confirmDialog('你确定要删除存档吗?')) {
+      await saveStore.deleteSave(data)
     }
   }
 

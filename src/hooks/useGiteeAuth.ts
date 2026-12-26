@@ -5,6 +5,7 @@ import { clientList } from 'src/shared/clientKeys'
 import { devClientId, devRedirectUrl, giteeAuthorizeUrl, loginRedirectUrl } from 'src/shared/giteeAuth'
 import { useAuthStore } from 'src/stores/authStore'
 import { useSaveStore } from 'src/stores/saveStore'
+import { confirmDialog } from 'src/utils/dialog'
 import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { getCookies, getStorage, setCookies, setStorage, sharedCookieDomain } from 'src/utils/storage'
 import { onMounted } from 'vue'
@@ -191,8 +192,8 @@ function createGiteeAuth() {
   }
 
   // 登出确认与刷新属于 UI 流程，登录态清理回调会同步清除激活存档
-  function logout() {
-    if (confirm('你确定要登出吗？')) {
+  async function logout() {
+    if (await confirmDialog('你确定要登出吗？')) {
       authStore.clearLogin()
       window.location.reload()
     }
