@@ -1,7 +1,7 @@
 import type { SaveGist } from 'src/types'
 import { useQuasar } from 'quasar'
 import { SaveNotFoundError, useSaveStore } from 'src/stores/saveStore'
-import { notifyRequestError } from 'src/utils/notify'
+import { emitAppNotice, notifyRequestError } from 'src/utils/notify'
 import { computed } from 'vue'
 import { useMapLayer } from './useMapLayer'
 
@@ -68,11 +68,32 @@ export function useSaveData() {
       })
   }
 
-  // 读档：确认未保存改动后，由 store 应用云端标记并刷新本地图层
+  // 读档：先同步当前激活存档，再由 store 应用目标存档并刷新图层
   async function loadSave(data: SaveGist, skipConfirm = false) {
-    if (!skipConfirm && saveStore.changeMark) {
-      if (!confirm('本地有未保存的改动，读取存档会覆盖本地改动，建议您在读取存档之前，保存当前存档')) {
-        return
+    if (!skipConfirm) {
+      if (saveStore.saveId != null) {
+        try {
+          const synced = await saveStore.syncWithCloud()
+          if (!synced) {
+            if (saveStore.conflict == null) {
+              emitAppNotice('当前存档同步未完成，已取消读档', 'negative')
+            }
+            return
+          }
+        }
+        catch (error: unknown) {
+          notifyRequestError(error)
+          return
+        }
+        // 读取当前激活存档时，同步完成即无需再用云端内容覆盖本地
+        if (data.id == saveStore.saveId) {
+          return
+        }
+      }
+      else if (saveStore.hasLocalUnsynced) {
+        if (!confirm('当前本地标记尚未存入云端存档，读取存档会覆盖本地标记，建议先新建存档。确定继续读档吗？')) {
+          return
+        }
       }
     }
     try {

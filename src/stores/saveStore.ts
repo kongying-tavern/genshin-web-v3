@@ -193,9 +193,10 @@ export const useSaveStore = defineStore('save', () => {
     }
   }
 
-  async function submitData() {
+  /** 上传当前本地标记到激活存档，返回是否保存成功。 */
+  async function submitData(): Promise<boolean> {
     if (saveId.value == null) {
-      return
+      return false
     }
     actionLoading.value = true
     try {
@@ -214,10 +215,13 @@ export const useSaveStore = defineStore('save', () => {
           emitAppNotice('存档列表刷新失败，请稍后重试', 'negative')
         })
         changeMark.value = false
+        return true
       }
+      return false
     }
     catch (error) {
       emitAppNotice(`保存失败！${errorMessage(error, '请稍后重试')}`, 'negative')
+      return false
     }
     finally {
       actionLoading.value = false
@@ -364,7 +368,7 @@ export const useSaveStore = defineStore('save', () => {
     return ensurePromise
   }
 
-  /** 比对本地与云端存档内容：一致则刷新锚点，仅本地变动则上传，两端都变动则交给冲突弹窗。 */
+  /** 比对本地与云端存档内容：一致仅刷新锚点，仅本地变动则上传，两端都变动则交给冲突弹窗；返回同步是否完成。 */
   async function syncWithCloud(): Promise<boolean> {
     if (saveId.value == null || conflict.value != null) {
       return false
@@ -385,7 +389,7 @@ export const useSaveStore = defineStore('save', () => {
         setStorage(saveTimeKey, String(cloudTs))
       }
       changeMark.value = false
-      return false
+      return true
     }
     if (localTs == null || cloudTs == null || cloudTs !== localTs) {
       // 冲突选择本地时只取 local.data.id，因此复用同 id 的存档摘要即可
@@ -395,8 +399,7 @@ export const useSaveStore = defineStore('save', () => {
       }
       return false
     }
-    await submitData()
-    return true
+    return await submitData()
   }
 
   /** 存档弹窗挂载时确保初始存档就绪，并提示接收端未激活存档的本地标记。 */
