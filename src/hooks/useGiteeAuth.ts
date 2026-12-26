@@ -10,6 +10,7 @@ import { getCookies, getStorage, setCookies, setStorage, sharedCookieDomain } fr
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { giteeAccessExpiresKey, giteeAccessTokenKey, giteeClientIdKey, giteeCookieDomainKey, giteeCurrentClientKey, giteeRefreshTokenKey, giteeReturnOriginKey, giteeReturnPathKey, giteeSharedAuthKey, giteeUserCodeKey } from '../shared/storageKeys'
+import { syncSaveWithCloud } from './useAutoSave'
 
 let instance: ReturnType<typeof createGiteeAuth> | null = null
 
@@ -74,9 +75,11 @@ function createGiteeAuth() {
       saveStore.clearActiveSave()
     }
     saveStore.saveWindow = true
-    void saveStore.ensureInitialSave().catch(() => {
-      // 列表请求失败由存档弹窗统一提示，避免登录回调重复报错
-    })
+    void saveStore.ensureInitialSave()
+      .then(() => syncSaveWithCloud())
+      .catch(() => {
+        // 列表请求失败由存档弹窗统一提示，避免登录回调重复报错
+      })
   }
 
   /** 清理失效的登录态与共享凭证，避免残留 code 或凭证让登录反复失败。 */
